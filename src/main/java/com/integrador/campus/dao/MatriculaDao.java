@@ -111,7 +111,7 @@ public class MatriculaDao {
     }
 
     public boolean eliminarMatricula(int idMatricula) {
-        String sql = "DELETE FROM matricula WHERE id_matricula";
+        String sql = "DELETE FROM matricula WHERE id_matricula = ?";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idMatricula);

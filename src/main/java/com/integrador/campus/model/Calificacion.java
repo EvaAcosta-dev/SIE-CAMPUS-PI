@@ -14,6 +14,11 @@ public class Calificacion {
     private String observacion;
     private java.sql.Timestamp fechaRegistro;
 
+    // Campos auxiliares de solo lectura para mostrar nombres legibles en vistas y tablas
+    private String nombreEstudiante;
+    private String nombreMateria;
+    private String nombreCurso;
+
     public Calificacion() { }
 
     public Calificacion(int idCalificacion, int idEstudiante, int idMateria, int idCurso,
@@ -56,4 +61,13 @@ public class Calificacion {
 
     public java.sql.Timestamp getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(java.sql.Timestamp fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+
+    public String getNombreEstudiante() { return nombreEstudiante; }
+    public void setNombreEstudiante(String nombreEstudiante) { this.nombreEstudiante = nombreEstudiante; }
+
+    public String getNombreMateria() { return nombreMateria; }
+    public void setNombreMateria(String nombreMateria) { this.nombreMateria = nombreMateria; }
+
+    public String getNombreCurso() { return nombreCurso; }
+    public void setNombreCurso(String nombreCurso) { this.nombreCurso = nombreCurso; }
 }

@@ -15,6 +15,10 @@ public class Boletin {
     private String estadoBoletin; // GENERADO, EN_REVISION, PUBLICADO, ARCHIVADO
     private java.sql.Timestamp fechaGeneracion;
 
+    // Campos auxiliares de solo lectura para mostrar nombres legibles en vistas y tablas
+    private String nombreEstudiante;
+    private String nombreCurso;
+
     public Boletin() { }
 
     public Boletin(int idBoletin, int idEstudiante, int idCurso, int anioLectivo,
@@ -61,4 +65,10 @@ public class Boletin {
 
     public java.sql.Timestamp getFechaGeneracion() { return fechaGeneracion; }
     public void setFechaGeneracion(java.sql.Timestamp fechaGeneracion) { this.fechaGeneracion = fechaGeneracion; }
+
+    public String getNombreEstudiante() { return nombreEstudiante; }
+    public void setNombreEstudiante(String nombreEstudiante) { this.nombreEstudiante = nombreEstudiante; }
+
+    public String getNombreCurso() { return nombreCurso; }
+    public void setNombreCurso(String nombreCurso) { this.nombreCurso = nombreCurso; }
 }

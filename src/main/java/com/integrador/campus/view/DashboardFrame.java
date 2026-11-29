@@ -34,15 +34,19 @@ public class DashboardFrame extends JFrame {
 
     // Nuevos módulos
     private final MatriculaPanel matriculaPanel = new MatriculaPanel();
-    private final NotasPanel notasPanel = new NotasPanel();
-    private final BoletinesPanel boletinesPanel = new BoletinesPanel();
+    private final NotasPanel notasPanel;
+    private final BoletinesPanel boletinesPanel;
     private final AsignacionDocentePanel asignacionDocentePanel = new AsignacionDocentePanel();
     private final AsistenciaPanel asistenciaPanel = new AsistenciaPanel();
     private final ConvivenciaPanel convivenciaPanel = new ConvivenciaPanel();
+    private final PerfilPanel perfilPanel;
 
     public DashboardFrame(String nombreUsuario, String rol, int idUsuario) {
         this.rol = rol;
         this.notificacionInternaPanel = new NotificacionInternaPanel(rol, idUsuario);
+        this.notasPanel = new NotasPanel(idUsuario);
+        this.boletinesPanel = new BoletinesPanel(idUsuario, 0);
+        this.perfilPanel = new PerfilPanel(idUsuario);
         
         setTitle("Campus | Panel principal");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -139,6 +143,7 @@ public class DashboardFrame extends JFrame {
         agregarOpcion(menu, "Asistencia");
         agregarOpcion(menu, "Convivencia");
         agregarOpcion(menu, "Notificaciones");
+        agregarOpcion(menu, "Mi Perfil");
 
         menu.add(Box.createVerticalGlue());
 
@@ -322,6 +327,10 @@ public class DashboardFrame extends JFrame {
                 break;
             case "Convivencia":
                 contenido.add(convivenciaPanel, BorderLayout.CENTER);
+                break;
+            case "Mi Perfil":
+                perfilPanel.cargarDatosPerfil();
+                contenido.add(perfilPanel, BorderLayout.CENTER);
                 break;
             default:
                 mostrarInicio();

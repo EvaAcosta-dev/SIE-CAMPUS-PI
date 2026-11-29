@@ -10,11 +10,16 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.JOptionPane;
-
+/**
+ * DAO para la gestión de reportes de convivencia escolar.
+ * Responsable únicamente del acceso a datos (sin componentes visuales ni JOptionPane).
+ */
 public class ConvivenciaDao {
 
-    public boolean registrarConvivencia(Convivencia c) {
+    /**
+     * Registra un nuevo reporte de convivencia en la base de datos.
+     */
+    public boolean registrarConvivencia(Convivencia c) throws SQLException {
         String sql = "INSERT INTO convivencia (id_estudiante, id_docente, fecha_reporte, tipo_falta, observacion, medida_disciplinaria, estado) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -25,37 +30,40 @@ public class ConvivenciaDao {
             ps.setString(5, c.getObservacion());
             ps.setString(6, c.getMedidaDisciplinaria());
             ps.setString(7, c.getEstado());
-            ps.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error al registrar convivencia: " + e.getMessage());
-            return false;
+            return ps.executeUpdate() > 0;
         }
     }
 
-    public boolean actualizarConvivencia(Convivencia c) {
-        String sql = "UPDATE convivencia SET tipo_falta=?, observacion=?, medida_disciplinaria=?, estado=? WHERE id_convivencia = ?";
+    /**
+     * Actualiza un reporte de convivencia existente.
+     */
+    public boolean actualizarConvivencia(Convivencia c) throws SQLException {
+        String sql = "UPDATE convivencia SET id_estudiante=?, id_docente=?, fecha_reporte=?, tipo_falta=?, observacion=?, medida_disciplinaria=?, estado=? WHERE id_convivencia = ?";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, c.getTipoFalta());
-            ps.setString(2, c.getObservacion());
-            ps.setString(3, c.getMedidaDisciplinaria());
-            ps.setString(4, c.getEstado());
-            ps.setInt(5, c.getIdConvivencia());
-            ps.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error al actualizar convivencia: " + e.getMessage());
-            return false;
+            ps.setInt(1, c.getIdEstudiante());
+            ps.setInt(2, c.getIdDocente());
+            ps.setDate(3, c.getFechaReporte());
+            ps.setString(4, c.getTipoFalta());
+            ps.setString(5, c.getObservacion());
+            ps.setString(6, c.getMedidaDisciplinaria());
+            ps.setString(7, c.getEstado());
+            ps.setInt(8, c.getIdConvivencia());
+            return ps.executeUpdate() > 0;
         }
     }
 
-    public List<Convivencia> listarConvivencias(int idEstudiante) {
+    /**
+     * Lista los reportes de convivencia asociados a un estudiante.
+     */
+    public List<Convivencia> listarConvivencias(int idEstudiante) throws SQLException {
         List<Convivencia> lista = new ArrayList<>();
         String sql = "SELECT c.id_convivencia, c.id_estudiante, c.id_docente, c.fecha_reporte, c.tipo_falta, "
                    + "c.observacion, c.medida_disciplinaria, c.estado, c.fechaRegistro, "
+                   + "CONCAT(e.nombre, ' ', e.apellido) AS nombre_estudiante, "
                    + "CONCAT(d.nombre, ' ', d.apellido) AS nombre_docente "
                    + "FROM convivencia c "
+                   + "INNER JOIN estudiante e ON c.id_estudiante = e.id_estudiante "
                    + "INNER JOIN docente d ON c.id_docente = d.id_docente "
                    + "WHERE c.id_estudiante = ? "
                    + "ORDER BY c.fecha_reporte DESC";
@@ -64,34 +72,75 @@ public class ConvivenciaDao {
             ps.setInt(1, idEstudiante);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    Convivencia c = new Convivencia();
-                    c.setIdConvivencia(rs.getInt("id_convivencia"));
-                    c.setIdEstudiante(rs.getInt("id_estudiante"));
-                    c.setIdDocente(rs.getInt("id_docente"));
-                    c.setFechaReporte(rs.getDate("fecha_reporte"));
-                    c.setTipoFalta(rs.getString("tipo_falta"));
-                    c.setObservacion(rs.getString("observacion"));
-                    c.setMedidaDisciplinaria(rs.getString("medida_disciplinaria"));
-                    c.setEstado(rs.getString("estado"));
-                    c.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
-                    lista.add(c);
+                    lista.add(mapearConvivencia(rs));
                 }
             }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error al listar convivencias: " + e.getMessage());
         }
         return lista;
     }
 
-    public boolean eliminarConvivencia(int idConvivencia) {
+    /**
+     * Lista todos los reportes de convivencia con filtro opcional por estudiante, docente, tipo de falta o estado.
+     */
+    public List<Convivencia> listarTodas(String filtro) throws SQLException {
+        List<Convivencia> lista = new ArrayList<>();
+        boolean tieneFiltro = filtro != null && !filtro.trim().isEmpty();
+        String sql = "SELECT c.id_convivencia, c.id_estudiante, c.id_docente, c.fecha_reporte, c.tipo_falta, "
+                   + "c.observacion, c.medida_disciplinaria, c.estado, c.fechaRegistro, "
+                   + "CONCAT(e.nombre, ' ', e.apellido) AS nombre_estudiante, "
+                   + "CONCAT(d.nombre, ' ', d.apellido) AS nombre_docente "
+                   + "FROM convivencia c "
+                   + "INNER JOIN estudiante e ON c.id_estudiante = e.id_estudiante "
+                   + "INNER JOIN docente d ON c.id_docente = d.id_docente ";
+        if (tieneFiltro) {
+            sql += "WHERE CONCAT(e.nombre, ' ', e.apellido) LIKE ? "
+                 + "OR CONCAT(d.nombre, ' ', d.apellido) LIKE ? "
+                 + "OR c.tipo_falta LIKE ? OR c.estado LIKE ? ";
+        }
+        sql += "ORDER BY c.id_convivencia DESC";
+
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            if (tieneFiltro) {
+                String bus = "%" + filtro.trim() + "%";
+                for (int i = 1; i <= 4; i++) {
+                    ps.setString(i, bus);
+                }
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearConvivencia(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * Elimina un reporte de convivencia por su identificador.
+     */
+    public boolean eliminarConvivencia(int idConvivencia) throws SQLException {
         String sql = "DELETE FROM convivencia WHERE id_convivencia = ?";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idConvivencia);
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error al eliminar convivencia: " + e.getMessage());
-            return false;
         }
+    }
+
+    private Convivencia mapearConvivencia(ResultSet rs) throws SQLException {
+        Convivencia c = new Convivencia();
+        c.setIdConvivencia(rs.getInt("id_convivencia"));
+        c.setIdEstudiante(rs.getInt("id_estudiante"));
+        c.setIdDocente(rs.getInt("id_docente"));
+        c.setFechaReporte(rs.getDate("fecha_reporte"));
+        c.setTipoFalta(rs.getString("tipo_falta"));
+        c.setObservacion(rs.getString("observacion"));
+        c.setMedidaDisciplinaria(rs.getString("medida_disciplinaria"));
+        c.setEstado(rs.getString("estado"));
+        c.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
+        c.setNombreEstudiante(rs.getString("nombre_estudiante"));
+        c.setNombreDocente(rs.getString("nombre_docente"));
+        return c;
     }
 }

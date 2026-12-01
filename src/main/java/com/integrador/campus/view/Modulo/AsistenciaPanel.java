@@ -200,13 +200,13 @@ public class AsistenciaPanel extends JPanel {
      */
     private void cargarCombos() {
         cmbCurso.removeAllItems();
-        for (Cursos c : asistenciaService.listarCursos()) {
-            cmbCurso.addItem(c);
+        for (Cursos curso : asistenciaService.listarCursos()) {
+            cmbCurso.addItem(curso);
         }
 
         cmbMateria.removeAllItems();
-        for (Materia m : asistenciaService.listarMaterias()) {
-            cmbMateria.addItem(m);
+        for (Materia materia : asistenciaService.listarMaterias()) {
+            cmbMateria.addItem(materia);
         }
 
         cargarPlanillaEstudiantes();
@@ -239,8 +239,8 @@ public class AsistenciaPanel extends JPanel {
                     curso.getIdCurso(), materia.getIdMateria(), fechaSql, "Todos", "");
 
             Map<Integer, Asistencia> mapaGuardadas = new HashMap<>();
-            for (Asistencia a : guardadas) {
-                mapaGuardadas.put(a.getIdEstudiante(), a);
+            for (Asistencia asis : guardadas) {
+                mapaGuardadas.put(asis.getIdEstudiante(), asis);
             }
 
             String textoBus = txtBuscarEstudiante.getText().trim().toLowerCase();
@@ -293,14 +293,14 @@ public class AsistenciaPanel extends JPanel {
             List<Asistencia> registros = new ArrayList<>();
 
             for (FilaPlanilla fila : filasActuales) {
-                Asistencia a = new Asistencia();
-                a.setIdEstudiante(fila.idEstudiante);
-                a.setIdMateria(materia.getIdMateria());
-                a.setIdCurso(curso.getIdCurso());
-                a.setFechaClase(fechaSql);
-                a.setEstado(fila.estado);
-                a.setObservacion(fila.observacion);
-                registros.add(a);
+                Asistencia asist = new Asistencia();
+                asist.setIdEstudiante(fila.idEstudiante);
+                asist.setIdMateria(materia.getIdMateria());
+                asist.setIdCurso(curso.getIdCurso());
+                asist.setFechaClase(fechaSql);
+                asist.setEstado(fila.estado);
+                asist.setObservacion(fila.observacion);
+                registros.add(asist);
             }
 
             asistenciaService.registrarAsistenciaMasiva(registros);

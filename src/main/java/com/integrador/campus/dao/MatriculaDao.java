@@ -52,7 +52,7 @@ public class MatriculaDao {
             cs.execute();
 
             int idGenerado = cs.getInt(10);
-            Integer idEstudiante = cs.wasNull() ? null : idGenerado;
+            int idEstudiante = cs.wasNull() ? 0 : idGenerado;
             String mensaje = cs.getString(11);
             int estado = cs.getInt(12);
 

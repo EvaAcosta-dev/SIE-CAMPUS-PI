@@ -157,6 +157,89 @@ public class CursoDao {
             return false;
         }
     }
+
+    /**
+     * Lista únicamente los cursos asignados al docente autenticado (asignación activa).
+     */
+    public List<Cursos> listarCursosPorUsuarioDocente(int idUsuarioDocente) throws SQLException {
+        List<Cursos> cursos = new ArrayList<>();
+        String sql = "SELECT DISTINCT c.id_curso, c.nombre_Curso, c.id_grado, c.id_anio, "
+                   + "c.id_docente_director, c.id_jornada, "
+                   + "g.nombre_visible AS nombre_grado, j.nombre_jornada, al.anio AS anio_lectivo "
+                   + "FROM curso c "
+                   + "INNER JOIN asignacion_docente ad ON ad.id_curso = c.id_curso "
+                   + "INNER JOIN docente d ON d.id_docente = ad.id_docente "
+                   + "LEFT JOIN grado g ON c.id_grado = g.id_grado "
+                   + "LEFT JOIN jornada j ON c.id_jornada = j.id_jornada "
+                   + "LEFT JOIN anio_lectivo al ON c.id_anio = al.id_anio "
+                   + "WHERE d.id_usuario = ? AND UPPER(ad.estado) = 'ACTIVA' "
+                   + "ORDER BY c.nombre_Curso";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuarioDocente);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Cursos curso = new Cursos();
+                    curso.setIdCurso(rs.getInt("id_curso"));
+                    curso.setNombreCurso(rs.getString("nombre_Curso"));
+                    curso.setIdGrado(rs.getInt("id_grado"));
+                    curso.setIdAnio(rs.getInt("id_anio"));
+                    if (rs.getObject("id_docente_director") != null) {
+                        curso.setIdDocenteDirector(rs.getInt("id_docente_director"));
+                    }
+                    curso.setIdJornada(rs.getInt("id_jornada"));
+                    curso.setNombreGrado(rs.getString("nombre_grado"));
+                    curso.setNombreJornada(rs.getString("nombre_jornada"));
+                    if (rs.getObject("anio_lectivo") != null) {
+                        curso.setAnio(rs.getInt("anio_lectivo"));
+                    }
+                    cursos.add(curso);
+                }
+            }
+        }
+        return cursos;
+    }
+
+    /**
+     * Lista los cursos en los que el estudiante tiene matrícula activa.
+     */
+    public List<Cursos> listarCursosPorEstudiante(int idEstudiante) throws SQLException {
+        List<Cursos> cursos = new ArrayList<>();
+        String sql = "SELECT DISTINCT c.id_curso, c.nombre_Curso, c.id_grado, c.id_anio, "
+                   + "c.id_docente_director, c.id_jornada, "
+                   + "g.nombre_visible AS nombre_grado, j.nombre_jornada, al.anio AS anio_lectivo "
+                   + "FROM curso c "
+                   + "INNER JOIN matricula m ON m.id_curso = c.id_curso "
+                   + "LEFT JOIN grado g ON c.id_grado = g.id_grado "
+                   + "LEFT JOIN jornada j ON c.id_jornada = j.id_jornada "
+                   + "LEFT JOIN anio_lectivo al ON c.id_anio = al.id_anio "
+                   + "WHERE m.id_estudiante = ? AND UPPER(m.estado) IN ('ACTIVO', 'ACTIVA') "
+                   + "ORDER BY al.anio DESC, c.nombre_Curso";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idEstudiante);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Cursos curso = new Cursos();
+                    curso.setIdCurso(rs.getInt("id_curso"));
+                    curso.setNombreCurso(rs.getString("nombre_Curso"));
+                    curso.setIdGrado(rs.getInt("id_grado"));
+                    curso.setIdAnio(rs.getInt("id_anio"));
+                    if (rs.getObject("id_docente_director") != null) {
+                        curso.setIdDocenteDirector(rs.getInt("id_docente_director"));
+                    }
+                    curso.setIdJornada(rs.getInt("id_jornada"));
+                    curso.setNombreGrado(rs.getString("nombre_grado"));
+                    curso.setNombreJornada(rs.getString("nombre_jornada"));
+                    if (rs.getObject("anio_lectivo") != null) {
+                        curso.setAnio(rs.getInt("anio_lectivo"));
+                    }
+                    cursos.add(curso);
+                }
+            }
+        }
+        return cursos;
+    }
     
     
 }

@@ -44,7 +44,7 @@ public class PerfilPanel extends JPanel {
         setBackground(fondo);
         setBorder(new EmptyBorder(15, 15, 15, 15));
 
-        // ==================== TARJETA IZQUIERDA: DATOS DE SOLO LECTURA ====================
+        //  TARJETA IZQUIERDA: DATOS DE SOLO LECTURA 
         JPanel cardDatos = new JPanel();
         cardDatos.setLayout(new BoxLayout(cardDatos, BoxLayout.Y_AXIS));
         cardDatos.setBackground(Color.WHITE);

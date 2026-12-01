@@ -247,6 +247,94 @@ public class CalificacionDao {
     }
 
     /**
+     * Consulta calificaciones aplicando filtros dinámicos según el rol del usuario:
+     * - ESTUDIANTE: solo sus notas.
+     * - PADRE: notas de sus hijos vinculados (o de un hijo seleccionado).
+     * - DOCENTE: notas de sus cursos y materias asignadas.
+     * - ADMIN / REGISTRO ACADEMICO: acceso global con filtros opcionales.
+     */
+    public List<Calificacion> listarPorRolYFiltros(
+            String rol, int idUsuario, Integer idEstudiante,
+            Integer idCurso, Integer anioLectivo, String periodo, String textoBusqueda) throws SQLException {
+
+        List<Calificacion> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT c.id_calificacion, c.id_estudiante, c.id_materia, c.id_curso, c.nota, ")
+           .append("c.periodo, c.anio_lectivo, c.observacion, c.fechaRegistro, ")
+           .append("CONCAT(e.nombre, ' ', e.apellido) AS nombre_estudiante, ")
+           .append("m.nombre_materia AS nombre_materia, ")
+           .append("co.nombre_curso AS nombre_curso ")
+           .append("FROM calificacion c ")
+           .append("INNER JOIN estudiante e ON c.id_estudiante = e.id_estudiante ")
+           .append("INNER JOIN materia m ON c.id_materia = m.id_materia ")
+           .append("INNER JOIN curso co ON c.id_curso = co.id_curso ")
+           .append("WHERE 1=1 ");
+
+        String rolNorm = rol != null ? rol.trim().toUpperCase() : "";
+        if ("ESTUDIANTE".equals(rolNorm)) {
+            sql.append("AND e.id_usuario = ? ");
+        } else if ("PADRE".equals(rolNorm)) {
+            sql.append("AND c.id_estudiante IN (")
+               .append("SELECT r.id_estudiante FROM rel_padre_estudiante r ")
+               .append("INNER JOIN padre p ON p.id_padre = r.id_padre WHERE p.id_usuario = ?) ");
+        } else if ("DOCENTE".equals(rolNorm)) {
+            sql.append("AND EXISTS (SELECT 1 FROM asignacion_docente ad ")
+               .append("INNER JOIN docente d ON d.id_docente = ad.id_docente ")
+               .append("WHERE d.id_usuario = ? AND ad.id_curso = c.id_curso ")
+               .append("AND ad.id_materia = c.id_materia AND UPPER(ad.estado) = 'ACTIVA') ");
+        }
+
+        if (idEstudiante != null && idEstudiante > 0) {
+            sql.append("AND c.id_estudiante = ? ");
+        }
+        if (idCurso != null && idCurso > 0) {
+            sql.append("AND c.id_curso = ? ");
+        }
+        if (anioLectivo != null && anioLectivo > 0) {
+            sql.append("AND c.anio_lectivo = ? ");
+        }
+        if (periodo != null && !periodo.trim().isEmpty() && !"Todos".equalsIgnoreCase(periodo.trim())) {
+            sql.append("AND c.periodo = ? ");
+        }
+        if (textoBusqueda != null && !textoBusqueda.trim().isEmpty()) {
+            sql.append("AND (CONCAT(e.nombre, ' ', e.apellido) LIKE ? OR m.nombre_materia LIKE ? OR co.nombre_curso LIKE ?) ");
+        }
+        sql.append("ORDER BY m.nombre_materia ASC, c.periodo ASC");
+
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            int idx = 1;
+            if ("ESTUDIANTE".equals(rolNorm) || "PADRE".equals(rolNorm) || "DOCENTE".equals(rolNorm)) {
+                ps.setInt(idx++, idUsuario);
+            }
+            if (idEstudiante != null && idEstudiante > 0) {
+                ps.setInt(idx++, idEstudiante);
+            }
+            if (idCurso != null && idCurso > 0) {
+                ps.setInt(idx++, idCurso);
+            }
+            if (anioLectivo != null && anioLectivo > 0) {
+                ps.setInt(idx++, anioLectivo);
+            }
+            if (periodo != null && !periodo.trim().isEmpty() && !"Todos".equalsIgnoreCase(periodo.trim())) {
+                ps.setString(idx++, periodo.trim());
+            }
+            if (textoBusqueda != null && !textoBusqueda.trim().isEmpty()) {
+                String b = "%" + textoBusqueda.trim() + "%";
+                ps.setString(idx++, b);
+                ps.setString(idx++, b);
+                ps.setString(idx++, b);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearCalificacion(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
      * Elimina una calificación por su identificador.
      */
     public boolean eliminarCalificacion(int idCalificacion) throws SQLException {

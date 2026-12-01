@@ -186,18 +186,18 @@ public class AsistenciaDao {
     }
 
     private Asistencia mapearAsistencia(ResultSet rs) throws SQLException {
-        Asistencia a = new Asistencia();
-        a.setIdAsistencia(rs.getInt("id_asistencia"));
-        a.setIdEstudiante(rs.getInt("id_estudiante"));
-        a.setIdMateria(rs.getInt("id_materia"));
-        a.setIdCurso(rs.getInt("id_curso"));
-        a.setFechaClase(rs.getDate("fecha_clase"));
-        a.setEstado(rs.getString("estado"));
-        a.setObservacion(rs.getString("observacion"));
-        a.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
-        a.setNombreEstudiante(rs.getString("nombre_estudiante"));
-        a.setNombreMateria(rs.getString("nombre_materia"));
-        a.setNombreCurso(rs.getString("nombre_curso"));
-        return a;
+        Asistencia asis = new Asistencia();
+        asis.setIdAsistencia(rs.getInt("id_asistencia"));
+        asis.setIdEstudiante(rs.getInt("id_estudiante"));
+        asis.setIdMateria(rs.getInt("id_materia"));
+        asis.setIdCurso(rs.getInt("id_curso"));
+        asis.setFechaClase(rs.getDate("fecha_clase"));
+        asis.setEstado(rs.getString("estado"));
+        asis.setObservacion(rs.getString("observacion"));
+        asis.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
+        asis.setNombreEstudiante(rs.getString("nombre_estudiante"));
+        asis.setNombreMateria(rs.getString("nombre_materia"));
+        asis.setNombreCurso(rs.getString("nombre_curso"));
+        return asis;
     }
 }

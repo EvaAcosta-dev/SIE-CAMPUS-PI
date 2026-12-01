@@ -223,6 +223,68 @@ public class EstudianteDao {
         return lista;
     }
 
+    /**
+     * Busca el registro de estudiante vinculado al usuario autenticado (rol ESTUDIANTE).
+     */
+    public Estudiante buscarPorUsuario(int idUsuario) throws SQLException {
+        String sql = SELECT_BASE + "WHERE e.id_usuario = ? LIMIT 1";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Estudiante e = new Estudiante();
+                    e.setIdEstudiante(rs.getInt("id_estudiante"));
+                    e.setIdUsuario(rs.getInt("id_usuario"));
+                    e.setNombre(rs.getString("nombre"));
+                    e.setApellido(rs.getString("apellido"));
+                    e.setNumDocumento(rs.getString("num_documento"));
+                    e.setFechaNacimiento(rs.getDate("fecha_nacimiento"));
+                    e.setTelefono(rs.getString("telefono"));
+                    e.setCorreo(rs.getString("Correo"));
+                    e.setActivo(rs.getBoolean("activo"));
+                    return e;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Lista únicamente los hijos/estudiantes vinculados al acudiente autenticado (rol PADRE).
+     */
+    public List<Estudiante> listarHijosPorUsuarioPadre(int idUsuarioPadre) throws SQLException {
+        String sql = "SELECT e.id_estudiante, e.id_usuario, e.nombre, e.apellido, "
+                   + "e.num_documento, e.fecha_nacimiento, e.telefono, u.Correo, u.activo "
+                   + "FROM estudiante e "
+                   + "INNER JOIN rel_padre_estudiante r ON r.id_estudiante = e.id_estudiante "
+                   + "INNER JOIN padre p ON p.id_padre = r.id_padre "
+                   + "LEFT JOIN usuario u ON u.id_usuario = e.id_usuario "
+                   + "WHERE p.id_usuario = ? "
+                   + "ORDER BY e.apellido, e.nombre";
+        List<Estudiante> lista = new ArrayList<>();
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuarioPadre);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Estudiante e = new Estudiante();
+                    e.setIdEstudiante(rs.getInt("id_estudiante"));
+                    e.setIdUsuario(rs.getInt("id_usuario"));
+                    e.setNombre(rs.getString("nombre"));
+                    e.setApellido(rs.getString("apellido"));
+                    e.setNumDocumento(rs.getString("num_documento"));
+                    e.setFechaNacimiento(rs.getDate("fecha_nacimiento"));
+                    e.setTelefono(rs.getString("telefono"));
+                    e.setCorreo(rs.getString("Correo"));
+                    e.setActivo(rs.getBoolean("activo"));
+                    lista.add(e);
+                }
+            }
+        }
+        return lista;
+    }
+
     private int obtenerIdRol(Connection con, String nombreRol) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
                 "SELECT id_rol FROM rol WHERE nombre_rol = ?")) {

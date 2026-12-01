@@ -83,10 +83,19 @@ public class DashboardFrame extends JFrame {
         );
         lblUsuario.setFont(new Font("SansSerif", Font.PLAIN, 13));
         lblUsuario.setForeground(azulOscuro);
-        lblUsuario.setBorder(new EmptyBorder(5, 15, 5, 5));
+        lblUsuario.setBorder(new EmptyBorder(5, 5, 5, 5));
+
+        // Botón con la imagen editar-perfil (1).png ubicado al lado del nombre y rol del usuario
+        JButton btnPerfil = crearBotonPerfil();
+        btnPerfil.addActionListener(e -> mostrarModulo("Mi Perfil"));
+
+        JPanel panelUsuario = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        panelUsuario.setOpaque(false);
+        panelUsuario.add(btnPerfil);
+        panelUsuario.add(lblUsuario);
 
         encabezado.add(textos, BorderLayout.WEST);
-        encabezado.add(lblUsuario, BorderLayout.EAST);
+        encabezado.add(panelUsuario, BorderLayout.EAST);
 
         contenido = new JPanel(new BorderLayout(0, 20));
         contenido.setOpaque(false);
@@ -143,7 +152,6 @@ public class DashboardFrame extends JFrame {
         agregarOpcion(menu, "Asistencia");
         agregarOpcion(menu, "Convivencia");
         agregarOpcion(menu, "Notificaciones");
-        agregarOpcion(menu, "Mi Perfil");
 
         menu.add(Box.createVerticalGlue());
 
@@ -358,6 +366,77 @@ public class DashboardFrame extends JFrame {
     private String escapar(String texto) {
         if (texto == null) return "";
         return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
+    /**
+     * Construye el botón con el ícono de editar perfil junto al nombre del usuario,
+     * aplicando escalado bicúbico de alta nitidez (Graphics2D).
+     */
+    private JButton crearBotonPerfil() {
+        JButton boton = new JButton();
+        boton.setToolTipText("Mi Perfil / Cambiar contraseña");
+        boton.setFocusPainted(false);
+        boton.setBorderPainted(false);
+        boton.setContentAreaFilled(false);
+        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        boton.setBorder(new EmptyBorder(2, 2, 2, 2));
+
+        java.net.URL url = getClass().getResource("/image/editar-perfil (1).png");
+        if (url != null) {
+            try {
+                java.awt.image.BufferedImage original = javax.imageio.ImageIO.read(url);
+                if (original != null) {
+                    boton.setIcon(new ImageIcon(escalarImagenNitida(original, 36, 36)));
+                    return boton;
+                }
+            } catch (java.io.IOException ignored) {
+                // Respaldo estándar si falla la lectura directa con ImageIO
+            }
+            ImageIcon iconoOriginal = new ImageIcon(url);
+            Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(36, 36, Image.SCALE_SMOOTH);
+            boton.setIcon(new ImageIcon(imagenEscalada));
+        } else {
+            boton.setText("Perfil");
+        }
+        return boton;
+    }
+
+    /**
+     * Escala una imagen de forma progresiva (multi-step) con interpolación bicúbica
+     * y antialiasing para evitar pixelación o desenfoque en íconos pequeños.
+     */
+    private java.awt.image.BufferedImage escalarImagenNitida(
+            java.awt.image.BufferedImage origen, int anchoObjetivo, int altoObjetivo) {
+
+        int anchoActual = origen.getWidth();
+        int altoActual = origen.getHeight();
+        java.awt.image.BufferedImage imagenActual = origen;
+
+        // Reducción progresiva a la mitad cuando la imagen original es mucho mayor
+        while (anchoActual / 2 >= anchoObjetivo && altoActual / 2 >= altoObjetivo) {
+            anchoActual /= 2;
+            altoActual /= 2;
+            java.awt.image.BufferedImage paso = new java.awt.image.BufferedImage(
+                    anchoActual, altoActual, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = paso.createGraphics();
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.drawImage(imagenActual, 0, 0, anchoActual, altoActual, null);
+            g2.dispose();
+            imagenActual = paso;
+        }
+
+        // Paso final exacto con interpolación bicúbica
+        java.awt.image.BufferedImage resultado = new java.awt.image.BufferedImage(
+                anchoObjetivo, altoObjetivo, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = resultado.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g2.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.drawImage(imagenActual, 0, 0, anchoObjetivo, altoObjetivo, null);
+        g2.dispose();
+        return resultado;
     }
 
     public UsuarioPanel getUsuarioPanel() { return usuarioPanel; }

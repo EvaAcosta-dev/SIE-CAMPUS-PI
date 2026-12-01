@@ -222,6 +222,72 @@ public class BoletinDao {
     }
 
     /**
+     * Lista boletines aplicando reglas de visibilidad por rol:
+     * - ESTUDIANTE: solo sus propios boletines.
+     * - PADRE: boletines de sus hijos vinculados.
+     * - DOCENTE: boletines de estudiantes en sus cursos asignados.
+     * - ADMIN / REGISTRO ACADEMICO: acceso completo.
+     */
+    public List<Boletin> listarBoletinesPorRol(
+            String rol, int idUsuario, Integer idEstudiante, String filtro) throws SQLException {
+
+        List<Boletin> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT b.id_boletin, b.id_estudiante, b.id_curso, b.anio_lectivo, b.periodo, ")
+           .append("b.promedio_general, b.aprobadas, b.reprobadas, b.estado_boletin, b.fecha_generacion, ")
+           .append("CONCAT(e.nombre, ' ', e.apellido) AS nombre_estudiante, ")
+           .append("co.nombre_curso AS nombre_curso ")
+           .append("FROM boletin b ")
+           .append("INNER JOIN estudiante e ON b.id_estudiante = e.id_estudiante ")
+           .append("INNER JOIN curso co ON b.id_curso = co.id_curso ")
+           .append("WHERE 1=1 ");
+
+        String rolNorm = rol != null ? rol.trim().toUpperCase() : "";
+        if ("ESTUDIANTE".equals(rolNorm)) {
+            sql.append("AND e.id_usuario = ? ");
+        } else if ("PADRE".equals(rolNorm)) {
+            sql.append("AND b.id_estudiante IN (")
+               .append("SELECT r.id_estudiante FROM rel_padre_estudiante r ")
+               .append("INNER JOIN padre p ON p.id_padre = r.id_padre WHERE p.id_usuario = ?) ");
+        } else if ("DOCENTE".equals(rolNorm)) {
+            sql.append("AND EXISTS (SELECT 1 FROM asignacion_docente ad ")
+               .append("INNER JOIN docente d ON d.id_docente = ad.id_docente ")
+               .append("WHERE d.id_usuario = ? AND ad.id_curso = b.id_curso AND UPPER(ad.estado) = 'ACTIVA') ");
+        }
+
+        if (idEstudiante != null && idEstudiante > 0) {
+            sql.append("AND b.id_estudiante = ? ");
+        }
+        if (filtro != null && !filtro.trim().isEmpty()) {
+            sql.append("AND (CONCAT(e.nombre, ' ', e.apellido) LIKE ? OR co.nombre_curso LIKE ? OR b.periodo LIKE ? OR b.estado_boletin LIKE ?) ");
+        }
+        sql.append("ORDER BY b.anio_lectivo DESC, b.periodo ASC");
+
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            int idx = 1;
+            if ("ESTUDIANTE".equals(rolNorm) || "PADRE".equals(rolNorm) || "DOCENTE".equals(rolNorm)) {
+                ps.setInt(idx++, idUsuario);
+            }
+            if (idEstudiante != null && idEstudiante > 0) {
+                ps.setInt(idx++, idEstudiante);
+            }
+            if (filtro != null && !filtro.trim().isEmpty()) {
+                String bus = "%" + filtro.trim() + "%";
+                for (int i = 0; i < 4; i++) {
+                    ps.setString(idx++, bus);
+                }
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearBoletin(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
      * Actualiza el estado de un boletín existente.
      */
     public boolean actualizarEstadoBoletin(int idBoletin, String estado) throws SQLException {

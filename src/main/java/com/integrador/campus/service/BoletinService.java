@@ -123,6 +123,67 @@ public class BoletinService {
     }
 
     /**
+     * Lista boletines aplicando reglas de visibilidad por rol.
+     */
+    public List<Boletin> listarBoletinesPorRol(
+            String rol, int idUsuario, Integer idEstudiante, String filtro) throws SQLException {
+        return boletinDao.listarBoletinesPorRol(rol, idUsuario, idEstudiante, filtro);
+    }
+
+    /**
+     * Lista los cursos según el rol (DOCENTE solo ve sus cursos asignados).
+     */
+    public List<Cursos> listarCursosPorRol(String rol, int idUsuario) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("DOCENTE".equals(r)) {
+            return cursoDao.listarCursosPorUsuarioDocente(idUsuario);
+        }
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            return est != null ? cursoDao.listarCursosPorEstudiante(est.getIdEstudiante()) : List.of();
+        }
+        return cursoDao.listarCursos();
+    }
+
+    /**
+     * Lista los estudiantes según el rol:
+     * - ESTUDIANTE: solo él mismo.
+     * - PADRE: solo sus hijos vinculados.
+     * - Otros: estudiantes matriculados en el curso.
+     */
+    public List<Estudiante> listarEstudiantesPorRolYCurso(String rol, int idUsuario, int idCurso) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            return est != null ? List.of(est) : List.of();
+        }
+        if ("PADRE".equals(r)) {
+            return estudianteDao.listarHijosPorUsuarioPadre(idUsuario);
+        }
+        return listarEstudiantesPorCurso(idCurso);
+    }
+
+    /**
+     * Valida en el backend que el usuario autenticado tenga permiso para descargar el boletín
+     * del estudiante indicado (prevención de vulnerabilidades IDOR para PADRE y ESTUDIANTE).
+     */
+    public void validarPermisoDescarga(String rol, int idUsuario, int idEstudiante) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            if (est == null || est.getIdEstudiante() != idEstudiante) {
+                throw new IllegalArgumentException("Acceso denegado: solo puede descargar su propio boletín.");
+            }
+        } else if ("PADRE".equals(r)) {
+            List<Estudiante> hijos = estudianteDao.listarHijosPorUsuarioPadre(idUsuario);
+            boolean esHijo = hijos.stream().anyMatch(h -> h.getIdEstudiante() == idEstudiante);
+            if (!esHijo) {
+                throw new IllegalArgumentException("Acceso denegado: el estudiante seleccionado no está vinculado a su cuenta.");
+            }
+        }
+    }
+
+    /**
      * Lista todos los boletines o los filtra por coincidencia de texto.
      */
     public List<Boletin> listarBoletines(String filtro) throws SQLException {

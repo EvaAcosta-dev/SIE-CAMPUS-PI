@@ -117,6 +117,53 @@ public class ConvivenciaDao {
     }
 
     /**
+     * Lista únicamente los reportes de convivencia de los hijos vinculados al padre autenticado.
+     */
+    public List<Convivencia> listarPorUsuarioPadre(int idUsuarioPadre, Integer idEstudiante, String filtro) throws SQLException {
+        List<Convivencia> lista = new ArrayList<>();
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT c.id_convivencia, c.id_estudiante, c.id_docente, c.fecha_reporte, c.tipo_falta, ")
+           .append("c.observacion, c.medida_disciplinaria, c.estado, c.fechaRegistro, ")
+           .append("CONCAT(e.nombre, ' ', e.apellido) AS nombre_estudiante, ")
+           .append("CONCAT(d.nombre, ' ', d.apellido) AS nombre_docente ")
+           .append("FROM convivencia c ")
+           .append("INNER JOIN estudiante e ON c.id_estudiante = e.id_estudiante ")
+           .append("INNER JOIN docente d ON c.id_docente = d.id_docente ")
+           .append("WHERE c.id_estudiante IN (")
+           .append("SELECT r.id_estudiante FROM rel_padre_estudiante r ")
+           .append("INNER JOIN padre p ON p.id_padre = r.id_padre WHERE p.id_usuario = ?) ");
+
+        if (idEstudiante != null && idEstudiante > 0) {
+            sql.append("AND c.id_estudiante = ? ");
+        }
+        if (filtro != null && !filtro.trim().isEmpty()) {
+            sql.append("AND (CONCAT(e.nombre, ' ', e.apellido) LIKE ? OR c.tipo_falta LIKE ? OR c.estado LIKE ?) ");
+        }
+        sql.append("ORDER BY c.fecha_reporte DESC");
+
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            int idx = 1;
+            ps.setInt(idx++, idUsuarioPadre);
+            if (idEstudiante != null && idEstudiante > 0) {
+                ps.setInt(idx++, idEstudiante);
+            }
+            if (filtro != null && !filtro.trim().isEmpty()) {
+                String bus = "%" + filtro.trim() + "%";
+                ps.setString(idx++, bus);
+                ps.setString(idx++, bus);
+                ps.setString(idx++, bus);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearConvivencia(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /**
      * Elimina un reporte de convivencia por su identificador.
      */
     public boolean eliminarConvivencia(int idConvivencia) throws SQLException {

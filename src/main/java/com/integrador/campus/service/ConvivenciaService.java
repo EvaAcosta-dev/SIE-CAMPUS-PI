@@ -59,6 +59,29 @@ public class ConvivenciaService {
     }
 
     /**
+     * Lista los reportes de convivencia aplicando visibilidad por rol:
+     * - PADRE: únicamente reportes de sus hijos vinculados.
+     * - Otros roles: todos los reportes filtrados por texto.
+     */
+    public List<Convivencia> listarConvivenciasPorRol(
+            String rol, int idUsuario, Integer idEstudiante, String filtro) throws SQLException {
+        if ("PADRE".equalsIgnoreCase(rol != null ? rol.trim() : "")) {
+            return convivenciaDao.listarPorUsuarioPadre(idUsuario, idEstudiante, filtro);
+        }
+        return convivenciaDao.listarTodas(filtro);
+    }
+
+    /**
+     * Lista los estudiantes según el rol (PADRE solo ve sus hijos vinculados).
+     */
+    public List<Estudiante> listarEstudiantesPorRolYCurso(String rol, int idUsuario, int idCurso) throws SQLException {
+        if ("PADRE".equalsIgnoreCase(rol != null ? rol.trim() : "")) {
+            return estudianteDao.listarHijosPorUsuarioPadre(idUsuario);
+        }
+        return listarEstudiantesPorCurso(idCurso);
+    }
+
+    /**
      * Lista los reportes de convivencia filtrando por texto si se proporciona.
      */
     public List<Convivencia> listarConvivencias(String filtro) throws SQLException {
@@ -76,6 +99,16 @@ public class ConvivenciaService {
     }
 
     public List<Cursos> listarCursos() {
+        return cursoDao.listarCursos();
+    }
+
+    /**
+     * Obtiene los cursos filtrados por rol (DOCENTE solo ve sus cursos asignados).
+     */
+    public List<Cursos> listarCursosPorRol(String rol, int idUsuario) throws SQLException {
+        if ("DOCENTE".equalsIgnoreCase(rol != null ? rol.trim() : "") && idUsuario > 0) {
+            return cursoDao.listarCursosPorUsuarioDocente(idUsuario);
+        }
         return cursoDao.listarCursos();
     }
 

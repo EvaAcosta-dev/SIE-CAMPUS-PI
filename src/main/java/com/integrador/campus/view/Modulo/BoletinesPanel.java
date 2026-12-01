@@ -31,6 +31,8 @@ public class BoletinesPanel extends JPanel {
     private final BoletinService boletinService = new BoletinService();
     private final int idUsuarioAutenticado;
     private final int idRolAutenticado;
+    private final String rolAutenticado;
+    private final boolean esSoloLectura;
 
     // Selectores del formulario
     private final JComboBox<Cursos> cmbCurso;
@@ -59,15 +61,18 @@ public class BoletinesPanel extends JPanel {
      * Constructor por defecto.
      */
     public BoletinesPanel() {
-        this(0, 0);
+        this(0, 0, "ADMIN");
     }
 
     /**
-     * Constructor que recibe usuario y rol autenticados para validar permisos en SP.
+     * Constructor que recibe usuario, idRol y nombre de rol para aplicar reglas
+     * de solo lectura con descarga de PDF (ESTUDIANTE, PADRE) o filtro docente.
      */
-    public BoletinesPanel(int idUsuarioAutenticado, int idRolAutenticado) {
+    public BoletinesPanel(int idUsuarioAutenticado, int idRolAutenticado, String rolAutenticado) {
         this.idUsuarioAutenticado = idUsuarioAutenticado;
         this.idRolAutenticado = idRolAutenticado;
+        this.rolAutenticado = rolAutenticado != null ? rolAutenticado.trim().toUpperCase() : "ADMIN";
+        this.esSoloLectura = "ESTUDIANTE".equals(this.rolAutenticado) || "PADRE".equals(this.rolAutenticado);
 
         setLayout(new BorderLayout(15, 15));
         setBackground(fondo);
@@ -210,9 +215,29 @@ public class BoletinesPanel extends JPanel {
         btnCambiarEstado.setEnabled(false);
         btnEliminar.setEnabled(false);
 
+        if (esSoloLectura) {
+            aplicarModoSoloLectura();
+        }
+
         configurarEventos();
         cargarCombos();
         cargarTabla("");
+    }
+
+    /**
+     * Oculta las acciones administrativas para ESTUDIANTE y PADRE,
+     * manteniendo habilitada la descarga del boletín en PDF.
+     */
+    private void aplicarModoSoloLectura() {
+        cmbCurso.setVisible(false);
+        cmbEstado.setVisible(false);
+        btnGenerar.setVisible(false);
+        btnCambiarEstado.setVisible(false);
+        btnEliminar.setVisible(false);
+        btnLimpiar.setVisible(false);
+        if ("ESTUDIANTE".equals(rolAutenticado)) {
+            cmbEstudiante.setEnabled(false);
+        }
     }
 
     private void configurarEventos() {
@@ -247,7 +272,7 @@ public class BoletinesPanel extends JPanel {
     private void cargarCombos() {
         try {
             cmbCurso.removeAllItems();
-            for (Cursos c : boletinService.listarCursos()) {
+            for (Cursos c : boletinService.listarCursosPorRol(rolAutenticado, idUsuarioAutenticado)) {
                 cmbCurso.addItem(c);
             }
             cmbAnioLectivo.removeAllItems();
@@ -269,7 +294,7 @@ public class BoletinesPanel extends JPanel {
             cmbEstudiante.removeAllItems();
             Cursos curso = (Cursos) cmbCurso.getSelectedItem();
             int idCurso = curso != null ? curso.getIdCurso() : 0;
-            for (Estudiante e : boletinService.listarEstudiantesPorCurso(idCurso)) {
+            for (Estudiante e : boletinService.listarEstudiantesPorRolYCurso(rolAutenticado, idUsuarioAutenticado, idCurso)) {
                 cmbEstudiante.addItem(e);
             }
         } catch (Exception ex) {
@@ -279,7 +304,10 @@ public class BoletinesPanel extends JPanel {
 
     private void cargarTabla(String filtro) {
         try {
-            List<Boletin> lista = boletinService.listarBoletines(filtro);
+            Estudiante estSel = (Estudiante) cmbEstudiante.getSelectedItem();
+            Integer idEst = (esSoloLectura && estSel != null) ? estSel.getIdEstudiante() : null;
+            List<Boletin> lista = boletinService.listarBoletinesPorRol(
+                    rolAutenticado, idUsuarioAutenticado, idEst, filtro);
             modeloTabla.setRowCount(0);
             for (Boletin b : lista) {
                 modeloTabla.addRow(new Object[]{
@@ -340,6 +368,9 @@ public class BoletinesPanel extends JPanel {
                 mostrarError("Seleccione estudiante, año lectivo y periodo para exportar el PDF.");
                 return;
             }
+
+            // Validación de seguridad en backend (prevención de IDOR para PADRE y ESTUDIANTE)
+            boletinService.validarPermisoDescarga(rolAutenticado, idUsuarioAutenticado, est.getIdEstudiante());
 
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle("Guardar Boletín en PDF");

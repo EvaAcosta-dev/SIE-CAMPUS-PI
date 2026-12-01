@@ -61,6 +61,24 @@ public class AsistenciaService {
     }
 
     /**
+     * Lista estudiantes del curso aplicando visibilidad por rol:
+     * - PADRE: solo sus hijos vinculados.
+     * - ESTUDIANTE: solo él mismo.
+     * - DOCENTE / ADMIN: todos los estudiantes matriculados en el curso.
+     */
+    public List<Estudiante> listarEstudiantesPorRolYCurso(String rol, int idUsuario, int idCurso) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("PADRE".equals(r)) {
+            return estudianteDao.listarHijosPorUsuarioPadre(idUsuario);
+        }
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            return est != null ? List.of(est) : List.of();
+        }
+        return listarEstudiantesPorCurso(idCurso);
+    }
+
+    /**
      * Filtro en cascada (Curso -> Estudiantes): obtiene todos los estudiantes con matrícula activa en el curso.
      */
     public List<Estudiante> listarEstudiantesPorCurso(int idCurso) throws SQLException {
@@ -74,6 +92,16 @@ public class AsistenciaService {
      * Obtiene los cursos registrados para el selector.
      */
     public List<Cursos> listarCursos() {
+        return cursoDao.listarCursos();
+    }
+
+    /**
+     * Obtiene los cursos filtrados por rol (DOCENTE solo ve sus cursos asignados).
+     */
+    public List<Cursos> listarCursosPorRol(String rol, int idUsuario) throws SQLException {
+        if ("DOCENTE".equalsIgnoreCase(rol != null ? rol.trim() : "") && idUsuario > 0) {
+            return cursoDao.listarCursosPorUsuarioDocente(idUsuario);
+        }
         return cursoDao.listarCursos();
     }
 

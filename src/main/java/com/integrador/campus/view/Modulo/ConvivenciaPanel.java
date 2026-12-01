@@ -28,6 +28,8 @@ public class ConvivenciaPanel extends JPanel {
     private final Color fondo = new Color(245, 247, 251);
 
     private final ConvivenciaService convivenciaService = new ConvivenciaService();
+    private final int idUsuarioAutenticado;
+    private final String rolAutenticado;
 
     // Componentes del formulario
     private final JComboBox<Cursos> cmbCurso;
@@ -54,11 +56,17 @@ public class ConvivenciaPanel extends JPanel {
 
     private int idConvivenciaSeleccionada = -1;
 
+    public ConvivenciaPanel() {
+        this(0, "ADMIN");
+    }
+
     /**
      * Constructor principal: configura la interfaz de dos columnas, selectores dinámicos
-     * y eventos de cascada y CRUD.
+     * y eventos de cascada y CRUD filtrando cursos según el rol.
      */
-    public ConvivenciaPanel() {
+    public ConvivenciaPanel(int idUsuarioAutenticado, String rolAutenticado) {
+        this.idUsuarioAutenticado = idUsuarioAutenticado;
+        this.rolAutenticado = rolAutenticado != null ? rolAutenticado.trim().toUpperCase() : "ADMIN";
         setLayout(new BorderLayout(15, 15));
         setBackground(fondo);
         setBorder(new EmptyBorder(15, 15, 15, 15));
@@ -195,6 +203,20 @@ public class ConvivenciaPanel extends JPanel {
         btnActualizar.setEnabled(false);
         btnEliminar.setEnabled(false);
 
+        if ("PADRE".equals(this.rolAutenticado) || "ESTUDIANTE".equals(this.rolAutenticado)) {
+            cmbCurso.setVisible(false);
+            cmbDocente.setVisible(false);
+            dateReporte.setVisible(false);
+            cmbTipoFalta.setVisible(false);
+            txtObservacion.setVisible(false);
+            txtMedida.setVisible(false);
+            cmbEstado.setVisible(false);
+            btnGuardar.setVisible(false);
+            btnActualizar.setVisible(false);
+            btnEliminar.setVisible(false);
+            btnLimpiar.setVisible(false);
+        }
+
         configurarEventos();
         cargarCombos();
         cargarTabla("");
@@ -232,7 +254,7 @@ public class ConvivenciaPanel extends JPanel {
     private void cargarCombos() {
         try {
             cmbCurso.removeAllItems();
-            for (Cursos c : convivenciaService.listarCursos()) {
+            for (Cursos c : convivenciaService.listarCursosPorRol(rolAutenticado, idUsuarioAutenticado)) {
                 cmbCurso.addItem(c);
             }
 
@@ -251,8 +273,8 @@ public class ConvivenciaPanel extends JPanel {
         try {
             cmbEstudiante.removeAllItems();
             Cursos c = (Cursos) cmbCurso.getSelectedItem();
-            if (c == null) return;
-            for (Estudiante e : convivenciaService.listarEstudiantesPorCurso(c.getIdCurso())) {
+            int idCurso = c != null ? c.getIdCurso() : 0;
+            for (Estudiante e : convivenciaService.listarEstudiantesPorRolYCurso(rolAutenticado, idUsuarioAutenticado, idCurso)) {
                 cmbEstudiante.addItem(e);
             }
         } catch (Exception ex) {
@@ -262,7 +284,10 @@ public class ConvivenciaPanel extends JPanel {
 
     private void cargarTabla(String filtro) {
         try {
-            List<Convivencia> lista = convivenciaService.listarConvivencias(filtro);
+            Estudiante estSel = (Estudiante) cmbEstudiante.getSelectedItem();
+            Integer idEst = ("PADRE".equals(rolAutenticado) && estSel != null) ? estSel.getIdEstudiante() : null;
+            List<Convivencia> lista = convivenciaService.listarConvivenciasPorRol(
+                    rolAutenticado, idUsuarioAutenticado, idEst, filtro);
             modeloTabla.setRowCount(0);
             for (Convivencia c : lista) {
                 modeloTabla.addRow(new Object[]{

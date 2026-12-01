@@ -35,6 +35,8 @@ public class AsistenciaPanel extends JPanel {
     private final Color fondo = new Color(245, 247, 251);
 
     private final AsistenciaService asistenciaService = new AsistenciaService();
+    private final int idUsuarioAutenticado;
+    private final String rolAutenticado;
 
     // Controles de filtro izquierdo
     private final JComboBox<Cursos> cmbCurso;
@@ -72,10 +74,19 @@ public class AsistenciaPanel extends JPanel {
     }
 
     /**
-     * Constructor principal: construye la interfaz de dos columnas acorde a la imagen de referencia
-     * y conecta todos los eventos hacia AsistenciaService.
+     * Constructor por defecto.
      */
     public AsistenciaPanel() {
+        this(0, "ADMIN");
+    }
+
+    /**
+     * Constructor principal: construye la interfaz de dos columnas acorde a la imagen de referencia
+     * y conecta todos los eventos hacia AsistenciaService filtrando cursos según el rol.
+     */
+    public AsistenciaPanel(int idUsuarioAutenticado, String rolAutenticado) {
+        this.idUsuarioAutenticado = idUsuarioAutenticado;
+        this.rolAutenticado = rolAutenticado != null ? rolAutenticado.trim().toUpperCase() : "ADMIN";
         setLayout(new BorderLayout(15, 15));
         setBackground(fondo);
         setBorder(new EmptyBorder(15, 15, 15, 15));
@@ -167,6 +178,11 @@ public class AsistenciaPanel extends JPanel {
         panelBotones.add(btnCancelar);
         add(panelBotones, BorderLayout.SOUTH);
 
+        if ("PADRE".equals(this.rolAutenticado) || "ESTUDIANTE".equals(this.rolAutenticado)) {
+            btnRegistrarAsistencia.setVisible(false);
+            btnCancelar.setVisible(false);
+        }
+
         configurarEventos();
         cargarCombos();
     }
@@ -199,9 +215,13 @@ public class AsistenciaPanel extends JPanel {
      * Carga cursos y materias desde AsistenciaService al iniciar la vista.
      */
     private void cargarCombos() {
-        cmbCurso.removeAllItems();
-        for (Cursos curso : asistenciaService.listarCursos()) {
-            cmbCurso.addItem(curso);
+        try {
+            cmbCurso.removeAllItems();
+            for (Cursos curso : asistenciaService.listarCursosPorRol(rolAutenticado, idUsuarioAutenticado)) {
+                cmbCurso.addItem(curso);
+            }
+        } catch (Exception ex) {
+            mostrarError("Error al cargar cursos: " + ex.getMessage());
         }
 
         cmbMateria.removeAllItems();
@@ -234,7 +254,8 @@ public class AsistenciaPanel extends JPanel {
             }
 
             Date fechaSql = new Date(fechaUtil.getTime());
-            List<Estudiante> estudiantes = asistenciaService.listarEstudiantesPorCurso(curso.getIdCurso());
+            List<Estudiante> estudiantes = asistenciaService.listarEstudiantesPorRolYCurso(
+                    rolAutenticado, idUsuarioAutenticado, curso.getIdCurso());
             List<Asistencia> guardadas = asistenciaService.consultarPlanilla(
                     curso.getIdCurso(), materia.getIdMateria(), fechaSql, "Todos", "");
 
@@ -327,6 +348,9 @@ public class AsistenciaPanel extends JPanel {
 
         @Override
         public boolean isCellEditable(int rowIndex, int columnIndex) {
+            if ("PADRE".equals(rolAutenticado) || "ESTUDIANTE".equals(rolAutenticado)) {
+                return false;
+            }
             return columnIndex == 1 || columnIndex == 2;
         }
 

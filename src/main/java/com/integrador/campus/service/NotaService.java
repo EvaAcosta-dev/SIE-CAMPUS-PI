@@ -62,19 +62,25 @@ public class NotaService {
 
     /**
      * Actualiza una calificación existente validando que la nota esté entre 0.0 y 5.0.
+     * Intenta usar el procedimiento almacenado y, si no está disponible o difiere su firma,
+     * ejecuta la actualización SQL directa.
      */
     public void actualizarCalificacion(Calificacion cal) throws Exception {
         if (cal == null || cal.getIdCalificacion() <= 0) {
             throw new IllegalArgumentException("Debe seleccionar una calificación de la tabla.");
         }
         validarRangoNota(cal.getNota());
-        ResultadoOperacionSP res = calificacionDao.actualizarCalificacionSP(
-                cal.getIdCalificacion(), cal.getNota(), cal.getObservacion());
-        if (!res.isExito()) {
-            // Respaldo con actualización estándar si el SP no estuviera cargado en la BD
-            if (!calificacionDao.actualizarCalificacion(cal)) {
-                throw new IllegalArgumentException(res.getMensaje());
+        try {
+            ResultadoOperacionSP res = calificacionDao.actualizarCalificacionSP(
+                    cal.getIdCalificacion(), cal.getNota(), cal.getObservacion());
+            if (res.isExito()) {
+                return;
             }
+        } catch (SQLException ignored) {
+            // Respaldo con actualización SQL directa si el SP no está cargado o tiene otra firma
+        }
+        if (!calificacionDao.actualizarCalificacion(cal)) {
+            throw new Exception("No fue posible actualizar la calificación.");
         }
     }
 
@@ -88,6 +94,65 @@ public class NotaService {
         if (!calificacionDao.eliminarCalificacion(idCalificacion)) {
             throw new Exception("No fue posible eliminar la calificación.");
         }
+    }
+
+    /**
+     * Lista calificaciones aplicando las reglas de visibilidad por rol y los filtros de periodo/año.
+     */
+    public List<Calificacion> listarCalificacionesPorRol(
+            String rol, int idUsuario, Integer idEstudiante,
+            Integer idCurso, Integer anioLectivo, String periodo, String filtro) throws SQLException {
+        return calificacionDao.listarPorRolYFiltros(
+                rol, idUsuario, idEstudiante, idCurso, anioLectivo, periodo, filtro);
+    }
+
+    /**
+     * Lista los cursos según el rol del usuario autenticado:
+     * - DOCENTE: únicamente sus cursos con asignación activa.
+     * - ESTUDIANTE: cursos donde está matriculado.
+     * - ADMIN / REGISTRO ACADEMICO: todos los cursos.
+     */
+    public List<Cursos> listarCursosPorRol(String rol, int idUsuario) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("DOCENTE".equals(r)) {
+            return cursoDao.listarCursosPorUsuarioDocente(idUsuario);
+        }
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            return est != null ? cursoDao.listarCursosPorEstudiante(est.getIdEstudiante()) : List.of();
+        }
+        return cursoDao.listarCursos();
+    }
+
+    /**
+     * Lista las materias según el rol y curso:
+     * - DOCENTE: únicamente las materias asignadas al docente en ese curso.
+     * - Otros roles: todas las materias.
+     */
+    public List<Materia> listarMateriasPorRolYCurso(String rol, int idUsuario, int idCurso) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("DOCENTE".equals(r) && idCurso > 0) {
+            return materiaDao.listarMateriasPorDocenteYCurso(idUsuario, idCurso);
+        }
+        return materiaDao.listarMaterias();
+    }
+
+    /**
+     * Lista los estudiantes según el rol y curso:
+     * - ESTUDIANTE: únicamente su propio registro.
+     * - PADRE: únicamente sus hijos vinculados en rel_padre_estudiante.
+     * - DOCENTE / ADMIN / REGISTRO ACADEMICO: estudiantes matriculados en el curso.
+     */
+    public List<Estudiante> listarEstudiantesPorRolYCurso(String rol, int idUsuario, int idCurso) throws SQLException {
+        String r = rol != null ? rol.trim().toUpperCase() : "";
+        if ("ESTUDIANTE".equals(r)) {
+            Estudiante est = estudianteDao.buscarPorUsuario(idUsuario);
+            return est != null ? List.of(est) : List.of();
+        }
+        if ("PADRE".equals(r)) {
+            return estudianteDao.listarHijosPorUsuarioPadre(idUsuario);
+        }
+        return listarEstudiantesPorCurso(idCurso);
     }
 
     /**

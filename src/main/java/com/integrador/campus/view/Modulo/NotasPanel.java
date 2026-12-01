@@ -28,7 +28,9 @@ public class NotasPanel extends JPanel {
     private final Color fondo = new Color(245, 247, 251);
 
     private final NotaService notaService = new NotaService();
-    private int idUsuarioAutenticado = 0;
+    private final int idUsuarioAutenticado;
+    private final String rolAutenticado;
+    private final boolean esSoloLectura;
 
     // Selectores y campos del formulario
     private final JComboBox<Cursos> cmbCurso;
@@ -58,14 +60,24 @@ public class NotasPanel extends JPanel {
      * Constructor por defecto para instanciación estándar.
      */
     public NotasPanel() {
-        this(0);
+        this(0, "ADMIN");
     }
 
     /**
-     * Constructor que recibe el ID del usuario autenticado para trazabilidad en SP.
+     * Constructor que recibe el ID del usuario autenticado.
      */
     public NotasPanel(int idUsuarioAutenticado) {
+        this(idUsuarioAutenticado, "ADMIN");
+    }
+
+    /**
+     * Constructor que recibe el ID y rol del usuario autenticado para aplicar
+     * permisos de solo lectura (ESTUDIANTE, PADRE) o filtro por carga académica (DOCENTE).
+     */
+    public NotasPanel(int idUsuarioAutenticado, String rolAutenticado) {
         this.idUsuarioAutenticado = idUsuarioAutenticado;
+        this.rolAutenticado = rolAutenticado != null ? rolAutenticado.trim().toUpperCase() : "ADMIN";
+        this.esSoloLectura = "ESTUDIANTE".equals(this.rolAutenticado) || "PADRE".equals(this.rolAutenticado);
 
         setLayout(new BorderLayout(15, 15));
         setBackground(fondo);
@@ -205,17 +217,53 @@ public class NotasPanel extends JPanel {
         btnActualizar.setEnabled(false);
         btnEliminar.setEnabled(false);
 
+        if (esSoloLectura) {
+            aplicarModoSoloLectura();
+        }
+
         configurarEventos();
         cargarCombosIniciales();
         cargarTabla("");
     }
 
     /**
+     * Configura el panel izquierdo en modo consulta para los roles ESTUDIANTE y PADRE,
+     * ocultando los controles de edición y manteniendo los filtros de Periodo, Año y Hijo.
+     */
+    private void aplicarModoSoloLectura() {
+        cmbCurso.setVisible(false);
+        cmbMateria.setVisible(false);
+        txtNota.setVisible(false);
+        txtObservacion.setVisible(false);
+        btnGuardar.setVisible(false);
+        btnActualizar.setVisible(false);
+        btnEliminar.setVisible(false);
+        btnLimpiar.setVisible(false);
+        if ("ESTUDIANTE".equals(rolAutenticado)) {
+            cmbEstudiante.setEnabled(false);
+        }
+    }
+
+    /**
      * Configura los eventos de botones, filtro en cascada Curso -> Estudiantes y búsqueda.
      */
     private void configurarEventos() {
-        // Cascada: al cambiar de curso, se listan automáticamente los estudiantes matriculados
-        cmbCurso.addActionListener(e -> cargarEstudiantesDelCursoSeleccionado());
+        // Cascada: al cambiar de curso, se listan automáticamente los estudiantes matriculados y materias del docente
+        cmbCurso.addActionListener(e -> {
+            cargarEstudiantesDelCursoSeleccionado();
+            cargarMateriasDelCursoSeleccionado();
+        });
+
+        // Para ESTUDIANTE y PADRE: al cambiar hijo, año o periodo, refresca la tabla automáticamente
+        cmbEstudiante.addActionListener(e -> {
+            if (esSoloLectura) cargarTabla(txtBuscar.getText().trim());
+        });
+        cmbPeriodo.addActionListener(e -> {
+            if (esSoloLectura) cargarTabla(txtBuscar.getText().trim());
+        });
+        cmbAnioLectivo.addActionListener(e -> {
+            if (esSoloLectura) cargarTabla(txtBuscar.getText().trim());
+        });
 
         btnGuardar.addActionListener(e -> guardar());
         btnActualizar.addActionListener(e -> actualizar());
@@ -243,18 +291,13 @@ public class NotasPanel extends JPanel {
     }
 
     /**
-     * Carga cursos, materias, periodos y años lectivos desde NotaService.
+     * Carga cursos, materias, periodos y años lectivos según el rol del usuario autenticado.
      */
     private void cargarCombosIniciales() {
         try {
             cmbCurso.removeAllItems();
-            for (Cursos c : notaService.listarCursos()) {
+            for (Cursos c : notaService.listarCursosPorRol(rolAutenticado, idUsuarioAutenticado)) {
                 cmbCurso.addItem(c);
-            }
-
-            cmbMateria.removeAllItems();
-            for (Materia m : notaService.listarMaterias()) {
-                cmbMateria.addItem(m);
             }
 
             cmbPeriodo.removeAllItems();
@@ -268,31 +311,58 @@ public class NotasPanel extends JPanel {
             }
 
             cargarEstudiantesDelCursoSeleccionado();
+            cargarMateriasDelCursoSeleccionado();
         } catch (Exception ex) {
             mostrarError("Error al cargar selectores: " + ex.getMessage());
         }
     }
 
     /**
-     * Consulta los estudiantes matriculados en el curso seleccionado en cmbCurso.
+     * Consulta los estudiantes según el rol y el curso seleccionado.
      */
     private void cargarEstudiantesDelCursoSeleccionado() {
         try {
             cmbEstudiante.removeAllItems();
             Cursos curso = (Cursos) cmbCurso.getSelectedItem();
-            if (curso == null) return;
-            List<Estudiante> estudiantes = notaService.listarEstudiantesPorCurso(curso.getIdCurso());
+            int idCurso = curso != null ? curso.getIdCurso() : 0;
+            List<Estudiante> estudiantes = notaService.listarEstudiantesPorRolYCurso(
+                    rolAutenticado, idUsuarioAutenticado, idCurso);
             for (Estudiante est : estudiantes) {
                 cmbEstudiante.addItem(est);
             }
         } catch (Exception ex) {
-            mostrarError("Error al filtrar estudiantes del curso: " + ex.getMessage());
+            mostrarError("Error al filtrar estudiantes: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Carga las materias asignadas al docente en el curso seleccionado (o todas para Admin).
+     */
+    private void cargarMateriasDelCursoSeleccionado() {
+        try {
+            cmbMateria.removeAllItems();
+            Cursos curso = (Cursos) cmbCurso.getSelectedItem();
+            int idCurso = curso != null ? curso.getIdCurso() : 0;
+            for (Materia m : notaService.listarMateriasPorRolYCurso(rolAutenticado, idUsuarioAutenticado, idCurso)) {
+                cmbMateria.addItem(m);
+            }
+        } catch (Exception ex) {
+            mostrarError("Error al filtrar materias: " + ex.getMessage());
         }
     }
 
     private void cargarTabla(String filtro) {
         try {
-            List<Calificacion> lista = notaService.listarCalificaciones(filtro);
+            Estudiante estSel = (Estudiante) cmbEstudiante.getSelectedItem();
+            AnioLectivo anioSel = (AnioLectivo) cmbAnioLectivo.getSelectedItem();
+            Periodo perSel = (Periodo) cmbPeriodo.getSelectedItem();
+
+            Integer idEst = (esSoloLectura && estSel != null) ? estSel.getIdEstudiante() : null;
+            Integer anio = (esSoloLectura && anioSel != null) ? anioSel.getAnio() : null;
+            String periodo = (esSoloLectura && perSel != null) ? perSel.getNombrePeriodo() : null;
+
+            List<Calificacion> lista = notaService.listarCalificacionesPorRol(
+                    rolAutenticado, idUsuarioAutenticado, idEst, null, anio, periodo, filtro);
             modeloTabla.setRowCount(0);
             for (Calificacion c : lista) {
                 modeloTabla.addRow(new Object[]{

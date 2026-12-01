@@ -37,15 +37,17 @@ public class DashboardFrame extends JFrame {
     private final NotasPanel notasPanel;
     private final BoletinesPanel boletinesPanel;
     private final AsignacionDocentePanel asignacionDocentePanel = new AsignacionDocentePanel();
-    private final AsistenciaPanel asistenciaPanel = new AsistenciaPanel();
-    private final ConvivenciaPanel convivenciaPanel = new ConvivenciaPanel();
+    private final AsistenciaPanel asistenciaPanel;
+    private final ConvivenciaPanel convivenciaPanel;
     private final PerfilPanel perfilPanel;
 
     public DashboardFrame(String nombreUsuario, String rol, int idUsuario) {
         this.rol = rol;
         this.notificacionInternaPanel = new NotificacionInternaPanel(rol, idUsuario);
-        this.notasPanel = new NotasPanel(idUsuario);
-        this.boletinesPanel = new BoletinesPanel(idUsuario, 0);
+        this.notasPanel = new NotasPanel(idUsuario, rol);
+        this.boletinesPanel = new BoletinesPanel(idUsuario, 0, rol);
+        this.asistenciaPanel = new AsistenciaPanel(idUsuario, rol);
+        this.convivenciaPanel = new ConvivenciaPanel(idUsuario, rol);
         this.perfilPanel = new PerfilPanel(idUsuario);
         
         setTitle("Campus | Panel principal");

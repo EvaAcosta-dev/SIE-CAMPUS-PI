@@ -16,21 +16,40 @@ import com.integrador.campus.model.Materia;
 import com.integrador.campus.model.Periodo;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
  * Capa Service para el módulo de Notas / Calificaciones.
- * Valida rangos de calificación (0.0 a 5.0), gestiona la cascada Curso -> Estudiantes
- * y delega las operaciones al DAO o Procedimientos Almacenados.
+ * Valida rangos de calificación (0.0 a 5.0), aplica la Triple Validación
+ * (Año ACTIVO, Periodo HABILITADO y fecha dentro del rango permitido),
+ * gestiona la cascada Curso -> Estudiantes y delega al DAO / SP.
  */
 public class NotaService {
 
-    private final CalificacionDao calificacionDao = new CalificacionDao();
-    private final CursoDao cursoDao = new CursoDao();
-    private final EstudianteDao estudianteDao = new EstudianteDao();
-    private final MateriaDao materiaDao = new MateriaDao();
-    private final PeriodoDao periodoDao = new PeriodoDao();
-    private final AnioLectivoDao anioLectivoDao = new AnioLectivoDao();
+    private final CalificacionDao calificacionDao;
+    private final CursoDao cursoDao;
+    private final EstudianteDao estudianteDao;
+    private final MateriaDao materiaDao;
+    private final PeriodoDao periodoDao;
+    private final AnioLectivoDao anioLectivoDao;
+
+    /** Constructor estándar para producción. */
+    public NotaService() {
+        this(new CalificacionDao(), new CursoDao(), new EstudianteDao(),
+                new MateriaDao(), new PeriodoDao(), new AnioLectivoDao());
+    }
+
+    /** Constructor con inyección de dependencias para pruebas unitarias. */
+    public NotaService(CalificacionDao calificacionDao, CursoDao cursoDao, EstudianteDao estudianteDao,
+                       MateriaDao materiaDao, PeriodoDao periodoDao, AnioLectivoDao anioLectivoDao) {
+        this.calificacionDao = calificacionDao;
+        this.cursoDao = cursoDao;
+        this.estudianteDao = estudianteDao;
+        this.materiaDao = materiaDao;
+        this.periodoDao = periodoDao;
+        this.anioLectivoDao = anioLectivoDao;
+    }
 
     /**
      * Registra una calificación validando las reglas de negocio.
@@ -38,6 +57,7 @@ public class NotaService {
      */
     public void registrarCalificacion(Calificacion cal, int idUsuarioDocente) throws Exception {
         validarCalificacion(cal);
+        validarVentanaCargaNotas(cal.getAnioLectivo(), cal.getPeriodo(), LocalDate.now());
         if (idUsuarioDocente > 0) {
             ResultadoCalificacionSP res = calificacionDao.registrarCalificacionSP(idUsuarioDocente, cal);
             if (!res.isExito()) {
@@ -55,21 +75,22 @@ public class NotaService {
      */
     public void registrarCalificacion(Calificacion cal) throws Exception {
         validarCalificacion(cal);
+        validarVentanaCargaNotas(cal.getAnioLectivo(), cal.getPeriodo(), LocalDate.now());
         if (!calificacionDao.registrarCalificacion(cal)) {
             throw new Exception("No fue posible registrar la calificación.");
         }
     }
 
     /**
-     * Actualiza una calificación existente validando que la nota esté entre 0.0 y 5.0.
-     * Intenta usar el procedimiento almacenado y, si no está disponible o difiere su firma,
-     * ejecuta la actualización SQL directa.
+     * Actualiza una calificación existente validando que la nota esté entre 0.0 y 5.0
+     * y cumpliendo la Triple Validación de ventana de carga.
      */
     public void actualizarCalificacion(Calificacion cal) throws Exception {
         if (cal == null || cal.getIdCalificacion() <= 0) {
             throw new IllegalArgumentException("Debe seleccionar una calificación de la tabla.");
         }
         validarRangoNota(cal.getNota());
+        validarVentanaCargaNotas(cal.getAnioLectivo(), cal.getPeriodo(), LocalDate.now());
         try {
             ResultadoOperacionSP res = calificacionDao.actualizarCalificacionSP(
                     cal.getIdCalificacion(), cal.getNota(), cal.getObservacion());
@@ -225,6 +246,46 @@ public class NotaService {
     private void validarRangoNota(double nota) {
         if (nota < 0.0 || nota > 5.0) {
             throw new IllegalArgumentException("La nota debe estar en el rango permitido de 0.0 a 5.0.");
+        }
+    }
+
+    /**
+     * Triple Validación de regla de negocio estricta para carga/edición de notas:
+     * 1. El Año lectivo debe estar en estado ACTIVO.
+     * 2. El Periodo académico debe estar HABILITADO (activo = true).
+     * 3. La fecha actual debe estar estrictamente dentro del rango [fecha_inicio, fecha_fin].
+     */
+    public void validarVentanaCargaNotas(int anioLectivo, String nombrePeriodo, LocalDate fechaActual) throws SQLException {
+        if (anioLectivo <= 0 || nombrePeriodo == null || nombrePeriodo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Debe indicar el año lectivo y el periodo académico.");
+        }
+
+        // 1. Validar que el Año lectivo exista y esté en estado ACTIVO
+        AnioLectivo anioObj = anioLectivoDao.listaAnioLectivos(String.valueOf(anioLectivo)).stream()
+                .filter(a -> a.getAnio() == anioLectivo)
+                .findFirst()
+                .orElse(null);
+
+        if (anioObj == null || !"ACTIVO".equalsIgnoreCase(anioObj.getEstado())) {
+            throw new IllegalArgumentException("Operación bloqueada: el año lectivo " + anioLectivo + " no se encuentra en estado ACTIVO.");
+        }
+
+        // 2. Validar que el Periodo exista para ese año y esté HABILITADO (activo = true)
+        Periodo periodoObj = periodoDao.listarPeriodos().stream()
+                .filter(p -> p.getAnio() == anioLectivo && nombrePeriodo.trim().equalsIgnoreCase(p.getNombrePeriodo()))
+                .findFirst()
+                .orElse(null);
+
+        if (periodoObj == null || !periodoObj.isActivo()) {
+            throw new IllegalArgumentException("Operación bloqueada: el periodo '" + nombrePeriodo + "' no está habilitado para carga de notas.");
+        }
+
+        // 3. Validar que la fecha actual esté dentro del rango [fecha_inicio, fecha_fin]
+        LocalDate inicio = periodoObj.getFecha_inicio();
+        LocalDate fin = periodoObj.getFecha_fin();
+        if (inicio == null || fin == null || fechaActual.isBefore(inicio) || fechaActual.isAfter(fin)) {
+            throw new IllegalArgumentException("Operación bloqueada: la fecha actual (" + fechaActual
+                    + ") está fuera del rango permitido (" + inicio + " a " + fin + ") para el periodo '" + nombrePeriodo + "'.");
         }
     }
 }

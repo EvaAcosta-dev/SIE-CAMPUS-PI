@@ -168,16 +168,28 @@ public class MatriculaDao {
         }
     }
 
+    /**
+     * Cuenta el total de estudiantes matriculados con estado activo.
+     */
+    public int contarMatriculasActivas() throws SQLException {
+        String sql = "SELECT COUNT(1) FROM matricula WHERE UPPER(estado) IN ('ACTIVO', 'ACTIVA')";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
     private Matricula mapearMatricula(ResultSet rs) throws SQLException {
-        Matricula m = new Matricula();
-        m.setIdMatricula(rs.getInt("id_matricula"));
-        m.setIdEstudiante(rs.getInt("id_estudiante"));
-        m.setIdCurso(rs.getInt("id_curso"));
-        m.setEstado(rs.getString("estado"));
-        m.setObservacion(rs.getString("observacion"));
-        m.setFechaMatricula(rs.getTimestamp("fecha_matricula"));
-        m.setNombreEstudiante(rs.getString("nombre_estudiante"));
-        m.setNombreCurso(rs.getString("nombre_curso"));
-        return m;
+        Matricula matri = new Matricula();
+        matri.setIdMatricula(rs.getInt("id_matricula"));
+        matri.setIdEstudiante(rs.getInt("id_estudiante"));
+        matri.setIdCurso(rs.getInt("id_curso"));
+        matri.setEstado(rs.getString("estado"));
+        matri.setObservacion(rs.getString("observacion"));
+        matri.setFechaMatricula(rs.getTimestamp("fecha_matricula"));
+        matri.setNombreEstudiante(rs.getString("nombre_estudiante"));
+        matri.setNombreCurso(rs.getString("nombre_curso"));
+        return matri;
     }
 }

@@ -40,6 +40,9 @@ public class DashboardFrame extends JFrame {
     private final AsistenciaPanel asistenciaPanel;
     private final ConvivenciaPanel convivenciaPanel;
     private final PerfilPanel perfilPanel;
+    private final InicioPanel inicioPanel = new InicioPanel();
+    private final com.integrador.campus.controller.InicioController inicioController =
+            new com.integrador.campus.controller.InicioController(inicioPanel);
 
     public DashboardFrame(String nombreUsuario, String rol, int idUsuario) {
         this.rol = rol;
@@ -220,41 +223,14 @@ public class DashboardFrame extends JFrame {
         return boton;
     }
 
+    /**
+     * Renderiza la pantalla de inicio delegando al InicioController
+     * la carga de tarjetas independientes según el rol del usuario.
+     */
     private void mostrarInicio() {
         contenido.removeAll();
-        JPanel tarjetas = new JPanel(new GridLayout(2, 2, 18, 18));
-        tarjetas.setOpaque(false);
-
-        tarjetas.add(crearTarjeta("Estudiantes", "—", "Total registrado en el sistema"));
-        tarjetas.add(crearTarjeta("Docentes", "—", "Personal docente registrado"));
-        tarjetas.add(crearTarjeta("Cursos", "—", "Cursos académicos configurados"));
-        tarjetas.add(crearTarjeta("Asignaturas", "—", "Materias registradas"));
-
-        JPanel bienvenida = new JPanel();
-        bienvenida.setLayout(new BoxLayout(bienvenida, BoxLayout.Y_AXIS));
-        bienvenida.setBackground(blanco);
-        bienvenida.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(228, 233, 241)),
-                new EmptyBorder(22, 25, 22, 25)
-        ));
-
-        JLabel tituloBienvenida = new JLabel("Bienvenido a Campus");
-        tituloBienvenida.setFont(new Font("SansSerif", Font.BOLD, 20));
-        tituloBienvenida.setForeground(azulOscuro);
-
-        JLabel descripcion = new JLabel(
-                "<html>Administra la información escolar desde un solo lugar.<br>Selecciona un módulo en el menú lateral para comenzar.</html>"
-        );
-        descripcion.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        descripcion.setForeground(texto);
-
-        bienvenida.add(tituloBienvenida);
-        bienvenida.add(Box.createVerticalStrut(12));
-        bienvenida.add(descripcion);
-
-        contenido.add(tarjetas, BorderLayout.CENTER);
-        contenido.add(bienvenida, BorderLayout.SOUTH);
-
+        inicioController.cargarInicio(rol);
+        contenido.add(inicioPanel, BorderLayout.CENTER);
         contenido.revalidate();
         contenido.repaint();
     }

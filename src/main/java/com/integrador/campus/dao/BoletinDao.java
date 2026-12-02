@@ -24,7 +24,7 @@ public class BoletinDao {
     /**
      * Genera un boletín ejecutando el procedimiento almacenado sp_generar_boletin (RF.16).
      */
-    public ResultadoBoletinSP generarBoletinSP(int idUsuario, int idRol, Boletin b) throws SQLException {
+    public ResultadoBoletinSP generarBoletinSP(int idUsuario, int idRol, Boletin boletin) throws SQLException {
         String sql = "{CALL sp_generar_boletin(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
 
         try (Connection con = BDConnection.getConnection();
@@ -32,10 +32,10 @@ public class BoletinDao {
 
             cs.setInt(1, idUsuario);
             cs.setInt(2, idRol);
-            cs.setInt(3, b.getIdEstudiante());
-            cs.setInt(4, b.getIdCurso());
-            cs.setInt(5, b.getAnioLectivo());
-            cs.setString(6, b.getPeriodo());
+            cs.setInt(3, boletin.getIdEstudiante());
+            cs.setInt(4, boletin.getIdCurso());
+            cs.setInt(5, boletin.getAnioLectivo());
+            cs.setString(6, boletin.getPeriodo());
 
             cs.registerOutParameter(7, Types.INTEGER);    // p_id_boletin
             cs.registerOutParameter(8, Types.DECIMAL);    // p_promedio
@@ -71,11 +71,11 @@ public class BoletinDao {
             int estado = cs.getInt(13);
 
             if (estado == 1 && idBoletin != null) {
-                b.setIdBoletin(idBoletin);
-                b.setPromedioGeneral(promedio);
-                b.setAprobadas(aprobadas);
-                b.setReprobadas(reprobadas);
-                b.setEstadoBoletin(estadoAcademico);
+                boletin.setIdBoletin(idBoletin);
+                boletin.setPromedioGeneral(promedio);
+                boletin.setAprobadas(aprobadas);
+                boletin.setReprobadas(reprobadas);
+                boletin.setEstadoBoletin(estadoAcademico);
             }
 
             return new ResultadoBoletinSP(
@@ -86,26 +86,15 @@ public class BoletinDao {
     }
 
     /**
-     * Elimina un boletín mediante el procedimiento almacenado sp_eliminar_boletin.
+     * Elimina un boletín mediante DELETE directo (no existe SP sp_eliminar_boletin).
      */
     public ResultadoOperacionSP eliminarBoletinSP(int idBoletin) throws SQLException {
-        String sql = "{CALL sp_eliminar_boletin(?, ?, ?, ?)}";
-
+        String sql = "DELETE FROM boletin WHERE id_boletin = ?";
         try (Connection con = BDConnection.getConnection();
-             CallableStatement cs = con.prepareCall(sql)) {
-
-            cs.setInt(1, idBoletin);
-            cs.registerOutParameter(2, Types.INTEGER); // p_filas_afectadas
-            cs.registerOutParameter(3, Types.VARCHAR); // p_mensaje
-            cs.registerOutParameter(4, Types.INTEGER); // p_estado
-
-            cs.execute();
-
-            int filas = cs.getInt(2);
-            String mensaje = cs.getString(3);
-            int estado = cs.getInt(4);
-
-            return new ResultadoOperacionSP(estado == 1, mensaje, filas);
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idBoletin);
+            int filas = ps.executeUpdate();
+            return new ResultadoOperacionSP(filas > 0, filas > 0 ? "Boletín eliminado correctamente" : "No se encontró el boletín", filas);
         }
     }
 
@@ -121,19 +110,19 @@ public class BoletinDao {
             cs.setInt(1, idEstudiante);
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
-                    Boletin b = new Boletin();
-                    b.setIdBoletin(rs.getInt("id_boletin"));
-                    b.setIdEstudiante(rs.getInt("id_estudiante"));
-                    b.setNombreEstudiante(rs.getString("nombre_estudiante"));
-                    b.setNombreCurso(rs.getString("nombre_curso"));
-                    b.setAnioLectivo(rs.getInt("anio_lectivo"));
-                    b.setPeriodo(rs.getString("periodo"));
-                    b.setPromedioGeneral(rs.getDouble("promedio_general"));
-                    b.setAprobadas(rs.getInt("aprobadas"));
-                    b.setReprobadas(rs.getInt("reprobadas"));
-                    b.setEstadoBoletin(rs.getString("estado_boletin"));
-                    b.setFechaGeneracion(rs.getTimestamp("fecha_generacion"));
-                    lista.add(b);
+                    Boletin boletin = new Boletin();
+                    boletin.setIdBoletin(rs.getInt("id_boletin"));
+                    boletin.setIdEstudiante(rs.getInt("id_estudiante"));
+                    boletin.setNombreEstudiante(rs.getString("nombre_estudiante"));
+                    boletin.setNombreCurso(rs.getString("nombre_curso"));
+                    boletin.setAnioLectivo(rs.getInt("anio_lectivo"));
+                    boletin.setPeriodo(rs.getString("periodo"));
+                    boletin.setPromedioGeneral(rs.getDouble("promedio_general"));
+                    boletin.setAprobadas(rs.getInt("aprobadas"));
+                    boletin.setReprobadas(rs.getInt("reprobadas"));
+                    boletin.setEstadoBoletin(rs.getString("estado_boletin"));
+                    boletin.setFechaGeneracion(rs.getTimestamp("fecha_generacion"));
+                    lista.add(boletin);
                 }
             }
         }
@@ -143,18 +132,18 @@ public class BoletinDao {
     /**
      * Inserta un boletín directamente en la tabla boletin.
      */
-    public boolean generarBoletin(Boletin b) throws SQLException {
+    public boolean generarBoletin(Boletin boletin) throws SQLException {
         String sql = "INSERT INTO boletin (id_estudiante, id_curso, anio_lectivo, periodo, promedio_general, aprobadas, reprobadas, estado_boletin) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, b.getIdEstudiante());
-            ps.setInt(2, b.getIdCurso());
-            ps.setInt(3, b.getAnioLectivo());
-            ps.setString(4, b.getPeriodo());
-            ps.setDouble(5, b.getPromedioGeneral());
-            ps.setInt(6, b.getAprobadas());
-            ps.setInt(7, b.getReprobadas());
-            ps.setString(8, b.getEstadoBoletin());
+            ps.setInt(1, boletin.getIdEstudiante());
+            ps.setInt(2, boletin.getIdCurso());
+            ps.setInt(3, boletin.getAnioLectivo());
+            ps.setString(4, boletin.getPeriodo());
+            ps.setDouble(5, boletin.getPromedioGeneral());
+            ps.setInt(6, boletin.getAprobadas());
+            ps.setInt(7, boletin.getReprobadas());
+            ps.setString(8, boletin.getEstadoBoletin());
             return ps.executeUpdate() > 0;
         }
     }

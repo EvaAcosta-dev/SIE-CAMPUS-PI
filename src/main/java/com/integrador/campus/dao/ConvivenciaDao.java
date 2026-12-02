@@ -19,17 +19,17 @@ public class ConvivenciaDao {
     /**
      * Registra un nuevo reporte de convivencia en la base de datos.
      */
-    public boolean registrarConvivencia(Convivencia c) throws SQLException {
+    public boolean registrarConvivencia(Convivencia convivencia) throws SQLException {
         String sql = "INSERT INTO convivencia (id_estudiante, id_docente, fecha_reporte, tipo_falta, observacion, medida_disciplinaria, estado) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, c.getIdEstudiante());
-            ps.setInt(2, c.getIdDocente());
-            ps.setDate(3, c.getFechaReporte());
-            ps.setString(4, c.getTipoFalta());
-            ps.setString(5, c.getObservacion());
-            ps.setString(6, c.getMedidaDisciplinaria());
-            ps.setString(7, c.getEstado());
+            ps.setInt(1, convivencia.getIdEstudiante());
+            ps.setInt(2, convivencia.getIdDocente());
+            ps.setDate(3, convivencia.getFechaReporte());
+            ps.setString(4, convivencia.getTipoFalta());
+            ps.setString(5, convivencia.getObservacion());
+            ps.setString(6, convivencia.getMedidaDisciplinaria());
+            ps.setString(7, convivencia.getEstado());
             return ps.executeUpdate() > 0;
         }
     }
@@ -37,18 +37,18 @@ public class ConvivenciaDao {
     /**
      * Actualiza un reporte de convivencia existente.
      */
-    public boolean actualizarConvivencia(Convivencia c) throws SQLException {
+    public boolean actualizarConvivencia(Convivencia convivencia) throws SQLException {
         String sql = "UPDATE convivencia SET id_estudiante=?, id_docente=?, fecha_reporte=?, tipo_falta=?, observacion=?, medida_disciplinaria=?, estado=? WHERE id_convivencia = ?";
         try (Connection con = BDConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, c.getIdEstudiante());
-            ps.setInt(2, c.getIdDocente());
-            ps.setDate(3, c.getFechaReporte());
-            ps.setString(4, c.getTipoFalta());
-            ps.setString(5, c.getObservacion());
-            ps.setString(6, c.getMedidaDisciplinaria());
-            ps.setString(7, c.getEstado());
-            ps.setInt(8, c.getIdConvivencia());
+            ps.setInt(1, convivencia.getIdEstudiante());
+            ps.setInt(2, convivencia.getIdDocente());
+            ps.setDate(3, convivencia.getFechaReporte());
+            ps.setString(4, convivencia.getTipoFalta());
+            ps.setString(5, convivencia.getObservacion());
+            ps.setString(6, convivencia.getMedidaDisciplinaria());
+            ps.setString(7, convivencia.getEstado());
+            ps.setInt(8, convivencia.getIdConvivencia());
             return ps.executeUpdate() > 0;
         }
     }
@@ -176,18 +176,18 @@ public class ConvivenciaDao {
     }
 
     private Convivencia mapearConvivencia(ResultSet rs) throws SQLException {
-        Convivencia c = new Convivencia();
-        c.setIdConvivencia(rs.getInt("id_convivencia"));
-        c.setIdEstudiante(rs.getInt("id_estudiante"));
-        c.setIdDocente(rs.getInt("id_docente"));
-        c.setFechaReporte(rs.getDate("fecha_reporte"));
-        c.setTipoFalta(rs.getString("tipo_falta"));
-        c.setObservacion(rs.getString("observacion"));
-        c.setMedidaDisciplinaria(rs.getString("medida_disciplinaria"));
-        c.setEstado(rs.getString("estado"));
-        c.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
-        c.setNombreEstudiante(rs.getString("nombre_estudiante"));
-        c.setNombreDocente(rs.getString("nombre_docente"));
-        return c;
+        Convivencia convivencia = new Convivencia();
+        convivencia.setIdConvivencia(rs.getInt("id_convivencia"));
+        convivencia.setIdEstudiante(rs.getInt("id_estudiante"));
+        convivencia.setIdDocente(rs.getInt("id_docente"));
+        convivencia.setFechaReporte(rs.getDate("fecha_reporte"));
+        convivencia.setTipoFalta(rs.getString("tipo_falta"));
+        convivencia.setObservacion(rs.getString("observacion"));
+        convivencia.setMedidaDisciplinaria(rs.getString("medida_disciplinaria"));
+        convivencia.setEstado(rs.getString("estado"));
+        convivencia.setFechaRegistro(rs.getTimestamp("fechaRegistro"));
+        convivencia.setNombreEstudiante(rs.getString("nombre_estudiante"));
+        convivencia.setNombreDocente(rs.getString("nombre_docente"));
+        return convivencia;
     }
 }

@@ -138,4 +138,11 @@ public class MatriculaService {
     public List<AnioLectivo> listarAniosLectivos() throws SQLException {
         return anioLectivoDao.listaAnioLectivos("");
     }
+
+    /**
+     * Obtiene el conteo total de estudiantes matriculados activos.
+     */
+    public int contarMatriculasActivas() throws SQLException {
+        return matriculaDao.contarMatriculasActivas();
+    }
 }

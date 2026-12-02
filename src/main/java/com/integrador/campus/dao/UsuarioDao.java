@@ -313,6 +313,27 @@ public List<Usuario> listaUsuario(String value) throws SQLException {
             return ps.executeUpdate() > 0;
         }
     }
+
+    /**
+     * Cuenta el total de usuarios registrados desglosado por cada rol.
+     * Utilizado para las métricas del Dashboard de Administrador y Registro Académico.
+     */
+    public java.util.Map<String, Integer> contarUsuariosPorRol() throws SQLException {
+        java.util.Map<String, Integer> conteos = new java.util.LinkedHashMap<>();
+        String sql = "SELECT r.nombre_rol, COUNT(u.id_usuario) AS total "
+                   + "FROM rol r "
+                   + "LEFT JOIN usuario u ON u.id_rol = r.id_rol "
+                   + "GROUP BY r.id_rol, r.nombre_rol "
+                   + "ORDER BY r.id_rol ASC";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                conteos.put(rs.getString("nombre_rol"), rs.getInt("total"));
+            }
+        }
+        return conteos;
+    }
     
 }  
 

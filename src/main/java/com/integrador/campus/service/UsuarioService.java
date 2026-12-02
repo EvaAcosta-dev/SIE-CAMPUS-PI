@@ -53,4 +53,11 @@ public class UsuarioService {
             throw new Exception("No fue posible actualizar la contraseña en la base de datos.");
         }
     }
+
+    /**
+     * Obtiene el conteo de usuarios registrados desglosado por cada rol.
+     */
+    public java.util.Map<String, Integer> contarUsuariosPorRol() throws SQLException {
+        return usuarioDao.contarUsuariosPorRol();
+    }
 }

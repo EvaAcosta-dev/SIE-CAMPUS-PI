@@ -91,6 +91,33 @@ public class MateriaDao {
         }
         return lista; // Retornar la lista de materia encontrados
     }
+
+    /**
+     * Lista únicamente las materias que el docente autenticado tiene asignadas en un curso específico.
+     */
+    public List<Materia> listarMateriasPorDocenteYCurso(int idUsuarioDocente, int idCurso) throws SQLException {
+        List<Materia> materias = new ArrayList<>();
+        String sql = "SELECT DISTINCT m.id_materia, m.nombre_materia "
+                   + "FROM materia m "
+                   + "INNER JOIN asignacion_docente ad ON ad.id_materia = m.id_materia "
+                   + "INNER JOIN docente d ON d.id_docente = ad.id_docente "
+                   + "WHERE d.id_usuario = ? AND ad.id_curso = ? AND UPPER(ad.estado) = 'ACTIVA' "
+                   + "ORDER BY m.nombre_materia ASC";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuarioDocente);
+            ps.setInt(2, idCurso);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Materia materia = new Materia();
+                    materia.setIdMateria(rs.getInt("id_materia"));
+                    materia.setNombreMateria(rs.getString("nombre_materia"));
+                    materias.add(materia);
+                }
+            }
+        }
+        return materias;
+    }
 }
 
   

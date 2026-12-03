@@ -12,6 +12,11 @@ public class AsignacionDocente {
     private String estado; // ACTIVA, SUSPENDIDA, FINALIZADA
     private java.sql.Timestamp fechaAsignacion;
 
+    // Campos auxiliares de solo lectura para mostrar nombres legibles en vistas y tablas
+    private String nombreDocente;
+    private String nombreMateria;
+    private String nombreCurso;
+
     public AsignacionDocente() { }
 
     public AsignacionDocente(int idAsignacion, int idDocente, int idMateria, int idCurso,
@@ -45,4 +50,13 @@ public class AsignacionDocente {
 
     public java.sql.Timestamp getFechaAsignacion() { return fechaAsignacion; }
     public void setFechaAsignacion(java.sql.Timestamp fechaAsignacion) { this.fechaAsignacion = fechaAsignacion; }
+
+    public String getNombreDocente() { return nombreDocente; }
+    public void setNombreDocente(String nombreDocente) { this.nombreDocente = nombreDocente; }
+
+    public String getNombreMateria() { return nombreMateria; }
+    public void setNombreMateria(String nombreMateria) { this.nombreMateria = nombreMateria; }
+
+    public String getNombreCurso() { return nombreCurso; }
+    public void setNombreCurso(String nombreCurso) { this.nombreCurso = nombreCurso; }
 }

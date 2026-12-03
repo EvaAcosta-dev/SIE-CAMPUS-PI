@@ -250,6 +250,90 @@ public List<Usuario> listaUsuario(String value) throws SQLException {
             return false;
         }
     }
+
+    /**
+     * Busca un usuario por su identificador incluyendo la información de su rol.
+     */
+    public Usuario buscarPorId(int idUsuario) throws SQLException {
+        String sql = "SELECT u.id_usuario, u.Nombre, u.Apellido, u.Correo, u.id_rol, u.activo, r.nombre_rol "
+                   + "FROM usuario u "
+                   + "INNER JOIN rol r ON u.id_rol = r.id_rol "
+                   + "WHERE u.id_usuario = ?";
+
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Rol rol = new Rol(rs.getInt("id_rol"), rs.getString("nombre_rol"));
+                    Usuario usuario = new Usuario();
+                    usuario.setIdUsuario(rs.getInt("id_usuario"));
+                    usuario.setNombre(rs.getString("Nombre"));
+                    usuario.setApellido(rs.getString("Apellido"));
+                    usuario.setCorreo(rs.getString("Correo"));
+                    usuario.setIdRol(rol.getIdRol());
+                    usuario.setRol(rol);
+                    usuario.setActivo(rs.getBoolean("activo"));
+                    return usuario;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Verifica si la contraseña actual ingresada coincide con la almacenada en la base de datos.
+     */
+    public boolean verificarContrasenaActual(int idUsuario, String contrasenaActual) throws SQLException {
+        String sql = "SELECT Contrasena FROM usuario WHERE id_usuario = ?";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String hashGuardado = rs.getString("Contrasena");
+                    return EncriptarPass.verificarContrasena(contrasenaActual, hashGuardado)
+                            || contrasenaActual.equals(hashGuardado);
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Actualiza la contraseña del usuario cifrándola previamente con BCrypt.
+     */
+    public boolean actualizarContrasena(int idUsuario, String nuevaContrasena) throws SQLException {
+        String sql = "UPDATE usuario SET Contrasena = ? WHERE id_usuario = ?";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            String hash = EncriptarPass.encriptarContrasena(nuevaContrasena);
+            ps.setString(1, hash);
+            ps.setInt(2, idUsuario);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Cuenta el total de usuarios registrados desglosado por cada rol.
+     * Utilizado para las métricas del Dashboard de Administrador y Registro Académico.
+     */
+    public java.util.Map<String, Integer> contarUsuariosPorRol() throws SQLException {
+        java.util.Map<String, Integer> conteos = new java.util.LinkedHashMap<>();
+        String sql = "SELECT r.nombre_rol, COUNT(u.id_usuario) AS total "
+                   + "FROM rol r "
+                   + "LEFT JOIN usuario u ON u.id_rol = r.id_rol "
+                   + "GROUP BY r.id_rol, r.nombre_rol "
+                   + "ORDER BY r.id_rol ASC";
+        try (Connection con = BDConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                conteos.put(rs.getString("nombre_rol"), rs.getInt("total"));
+            }
+        }
+        return conteos;
+    }
     
 }  
 

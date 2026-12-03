@@ -12,7 +12,7 @@ public class Usuario {
     private Rol rol;
     private Timestamp fechaCreacion;
     private Timestamp fechaActualizacion;
-    private boolean activo=true;
+    private boolean activo=false;
 
     public Usuario() {
     }

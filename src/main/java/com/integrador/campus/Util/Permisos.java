@@ -9,7 +9,7 @@ public class Permisos {
         "Inicio", "Usuarios", "Estudiantes", "Docentes", "Acudientes",
         "Academico", "Cursos y materias", "Matrículas",
         "Asignaciones docentes", "Notas", "Boletines",
-        "Asistencia", "Convivencia", "Notificaciones"
+        "Asistencia", "Convivencia", "Notificaciones", "Mi Perfil"
     );
 
     private static final Map<String, Set<String>> MODULOS_POR_ROL = Map.of(
@@ -18,21 +18,21 @@ public class Permisos {
         "REGISTRO ACADEMICO", Set.of(
             "Inicio", "Estudiantes", "Docentes", "Acudientes", "Academico",
             "Cursos y materias", "Matrículas", "Asignaciones docentes",
-            "Notas", "Boletines", "Asistencia", "Convivencia", "Notificaciones"
+            "Notas", "Boletines", "Asistencia", "Convivencia", "Notificaciones", "Mi Perfil"
         ),
 
         "DOCENTE", Set.of(
             "Inicio", "Estudiantes", "Notas", "Boletines", "Asistencia",
-            "Convivencia", "Notificaciones"
+            "Convivencia", "Notificaciones", "Mi Perfil"
         ),
 
         "PADRE", Set.of(
             "Inicio", "Notas", "Boletines", "Asistencia",
-            "Convivencia", "Notificaciones"
+            "Convivencia", "Notificaciones", "Mi Perfil"
         ),
 
         "ESTUDIANTE", Set.of(
-            "Inicio", "Notas", "Boletines", "Asistencia", "Notificaciones"
+            "Inicio", "Notas", "Boletines", "Asistencia", "Notificaciones", "Mi Perfil"
         )
     );
 

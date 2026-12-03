@@ -11,6 +11,10 @@ public class Matricula {
     private String observacion;
     private java.sql.Timestamp fechaMatricula;
 
+    // Campos auxiliares de solo lectura para mostrar nombres legibles en vistas y tablas
+    private String nombreEstudiante;
+    private String nombreCurso;
+
     public Matricula() { }
 
     public Matricula(int idMatricula, int idEstudiante, int idCurso,
@@ -40,4 +44,10 @@ public class Matricula {
 
     public java.sql.Timestamp getFechaMatricula() { return fechaMatricula; }
     public void setFechaMatricula(java.sql.Timestamp fechaMatricula) { this.fechaMatricula = fechaMatricula; }
+
+    public String getNombreEstudiante() { return nombreEstudiante; }
+    public void setNombreEstudiante(String nombreEstudiante) { this.nombreEstudiante = nombreEstudiante; }
+
+    public String getNombreCurso() { return nombreCurso; }
+    public void setNombreCurso(String nombreCurso) { this.nombreCurso = nombreCurso; }
 }

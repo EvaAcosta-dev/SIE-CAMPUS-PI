@@ -14,6 +14,10 @@ public class Convivencia {
     private String estado; // PENDIENTE, EN_SEGUIMIENTO, RESUELTO, ARCHIVADO
     private java.sql.Timestamp fechaRegistro;
 
+    // Campos auxiliares de solo lectura para mostrar nombres legibles en vistas y tablas
+    private String nombreEstudiante;
+    private String nombreDocente;
+
     public Convivencia() { }
 
     public Convivencia(int idConvivencia, int idEstudiante, int idDocente,
@@ -56,4 +60,10 @@ public class Convivencia {
 
     public java.sql.Timestamp getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(java.sql.Timestamp fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+
+    public String getNombreEstudiante() { return nombreEstudiante; }
+    public void setNombreEstudiante(String nombreEstudiante) { this.nombreEstudiante = nombreEstudiante; }
+
+    public String getNombreDocente() { return nombreDocente; }
+    public void setNombreDocente(String nombreDocente) { this.nombreDocente = nombreDocente; }
 }

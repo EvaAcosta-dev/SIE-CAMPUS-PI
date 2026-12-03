@@ -13,18 +13,18 @@ public class ConvivenciaController {
 
     private final ConvivenciaService service = new ConvivenciaService();
 
-    public boolean registrarConvivencia(Convivencia c) {
+    public boolean registrarConvivencia(Convivencia convivencia) {
         try {
-            service.registrarConvivencia(c);
+            service.registrarConvivencia(convivencia);
             return true;
         } catch (Exception e) {
             return false;
         }
     }
 
-    public boolean actualizarConvivencia(Convivencia c) {
+    public boolean actualizarConvivencia(Convivencia convivencia) {
         try {
-            service.actualizarConvivencia(c);
+            service.actualizarConvivencia(convivencia);
             return true;
         } catch (Exception e) {
             return false;

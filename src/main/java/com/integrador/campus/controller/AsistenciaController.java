@@ -15,18 +15,18 @@ public class AsistenciaController {
     private final AsistenciaService service = new AsistenciaService();
     private final AsistenciaDao dao = new AsistenciaDao();
 
-    public boolean registrarAsistencia(Asistencia a) {
+    public boolean registrarAsistencia(Asistencia asistencia) {
         try {
-            service.registrarAsistencia(a);
+            service.registrarAsistencia(asistencia);
             return true;
         } catch (Exception e) {
             return false;
         }
     }
 
-    public boolean actualizarAsistencia(Asistencia a) {
+    public boolean actualizarAsistencia(Asistencia asistencia) {
         try {
-            return dao.actualizarAsistencia(a);
+            return dao.actualizarAsistencia(asistencia);
         } catch (SQLException e) {
             return false;
         }
